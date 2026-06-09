@@ -1,0 +1,2123 @@
+<!DOCTYPE html>
+<html lang="ja" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stripe | インターネット向け金融インフラ</title>
+  <meta name="description" content="Stripe は、インターネット向け金融インフラを構築します。あらゆる規模の企業が、支払いを受け入れ、収益を管理し、新たなビジネス機会を開拓するために Stripe を導入しています。">
+  <!-- Google Fonts - Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            stripe: {
+              bg: '#F6F9FC',
+              navy: '#0A2540',
+              gray: '#425466',
+              purple: '#635BFF',
+              darkPurple: '#5249F0',
+              lightPurple: '#C4C1FF',
+              cyan: '#00D4FF',
+              green: '#A7F0BA',
+              pink: '#FF80B5',
+              darkBg: '#0A2540',
+              codeBg: '#0F172A',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', '"Sohne"', '-apple-system', 'sans-serif'],
+            mono: ['SFMono-Regular', 'Consolas', 'Liberation Mono', 'Courier New', 'monospace'],
+          },
+          boxShadow: {
+            stripe: '0 50px 100px -20px rgba(50,50,93,.25), 0 30px 60px -30px rgba(0,0,0,.3)',
+            stripeHover: '0 50px 100px -10px rgba(50,50,93,.35), 0 30px 60px -20px rgba(0,0,0,.4)',
+            card: '0 13px 27px -5px rgba(50,50,93,0.25), 0 8px 16px -8px rgba(0,0,0,0.3)',
+            input: '0 1px 3px rgba(50,50,93,0.15), 0 1px 0 rgba(0,0,0,0.02)',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: #F6F9FC;
+      color: #0A2540;
+      overflow-x: hidden;
+    }
+    
+    /* Utility scrollbar hiding */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Slant clip path or skews */
+    .hero-slant {
+      clip-path: polygon(0 0, 100% 0, 100% 85vh, 0 100%);
+    }
+    @media (min-width: 768px) {
+      .hero-slant {
+        clip-path: polygon(0 0, 100% 0, 100% 80%, 0 96%);
+      }
+    }
+
+    /* Slant Parallel shapes in backgrounds */
+    .slant-shape {
+      transform: skewY(-10deg);
+    }
+    .slant-shape-reverse {
+      transform: skewY(10deg);
+    }
+
+    /* Custom high-performance transitions */
+    .dropdown-pane {
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    
+    /* Code Editor highlighting styles */
+    .code-keyword { color: #F472B6; } /* pink */
+    .code-string { color: #34D399; } /* green */
+    .code-comment { color: #64748B; } /* slate */
+    .code-method { color: #60A5FA; } /* blue */
+    .code-variable { color: #FB7185; } /* red-pink */
+    .code-number { color: #FBBF24; } /* amber */
+
+    /* Custom scroll-snap layout */
+    .snap-x-container {
+      scroll-snap-type: x mandatory;
+    }
+    .snap-x-item {
+      scroll-snap-align: start;
+    }
+
+    /* Global stats burst section */
+    #stats-burst-container {
+      background: #06101a;
+      min-height: 200px;
+    }
+    #stats-burst-canvas {
+      display: block;
+    }
+
+    /* Scare overlay */
+    #scare-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      background: #000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    #scare-overlay.is-visible {
+      display: flex;
+    }
+    #scare-overlay img {
+      width: 100vw;
+      height: 100vh;
+      object-fit: cover;
+    }
+  </style>
+</head>
+<body class="antialiased">
+
+  <!-- Scare overlay (shown on any link click) -->
+  <div id="scare-overlay" role="dialog" aria-hidden="true" aria-label="画像表示">
+    <img src="assets/scare.png" alt="">
+  </div>
+  <script>
+    (function () {
+      const scareOverlay = document.getElementById('scare-overlay');
+      if (!scareOverlay) return;
+
+      document.addEventListener('click', (e) => {
+        const link = e.composedPath().find((el) => el instanceof HTMLAnchorElement);
+        if (!link) return;
+
+        e.preventDefault();
+        e.stopPropagation();
+        scareOverlay.classList.add('is-visible');
+        scareOverlay.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+      }, true);
+
+      scareOverlay.addEventListener('click', (e) => {
+        e.stopPropagation();
+        scareOverlay.classList.remove('is-visible');
+        scareOverlay.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+      });
+    })();
+  </script>
+
+  <!-- ================= 1. NAVIGATION ================= -->
+  <header id="main-header" class="fixed top-0 left-0 w-full z-50 transition-all duration-300 py-4">
+    <div id="nav-container" class="max-w-7xl mx-auto px-6 w-full relative">
+      <nav class="flex items-center justify-between" aria-label="メインナビゲーション">
+        <!-- Logo -->
+        <a href="#" class="flex items-center z-50 focus:outline-none focus:ring-2 focus:ring-stripe-purple rounded-md" aria-label="Stripe ホームへ">
+          <svg class="h-8 w-auto text-white transition-colors duration-300" id="header-logo" viewBox="0 0 78 33" fill="currentColor">
+            <path d="M78 17.5c0 8.3-6 13.5-14.7 13.5-4.4 0-7.8-1.4-9.8-2.6v-5c2.3 1.3 5.4 2.2 8.6 2.2 5.3 0 9-2.5 9-7.2 0-8-12-5.4-12-14.7C59.1 5.3 65.3 0 73.1 0c3.7 0 6.9 1.1 8.8 2.1v5.1c-2-1.1-4.7-1.8-7.7-1.8-5 0-8.2 2.3-8.2 6.5 0 7.7 12 5 12 15.6zm-25.3 6.9c-2 2-5 3.1-8.5 3.1-6.1 0-10.2-4.1-10.2-10.6S38.1 6.3 44.2 6.3c3.5 0 6.5 1.1 8.5 3.1v15zm-8.5-15.1c-3.1 0-5.1 2.3-5.1 6.1s2 6.1 5.1 6.1 5.1-2.3 5.1-6.1-2-6.1-5.1-6.1zM28.4 2.4c0-1.4 1.1-2.4 2.5-2.4s2.5 1 2.5 2.4c0 1.4-1.1 2.5-2.5 2.5s-2.5-1.1-2.5-2.5zm.3 6.1h4.4v22.2h-4.4V8.5zm-8.3 11.2V30.7H16V8.5h4.1V12c1.7-2.6 4.7-3.9 8.2-3.9 6.2 0 10.3 4.3 10.3 10.7 0 6.7-4.1 10.7-10.3 10.7-3.5 0-6.5-1.3-8.2-3.8zm0-6.1c0 3.8 2 6.1 5.1 6.1s5.1-2.3 5.1-6.1-2-6.1-5.1-6.1-5.1 2.3-5.1 6.1zm-8.5-7.4h-3.9v3.9H8V8.5H4.2V4.8H8V1.4c0-4 2.5-6.2 6.9-6.2 1.9 0 3.3.4 3.9.7v3.9c-.6-.3-1.6-.5-2.7-.5-2 0-3.1 1.1-3.1 3v2.5h5.1v3.7z"/>
+          </svg>
+        </a>
+
+        <!-- Center Nav Items -->
+        <ul class="hidden lg:flex items-center space-x-8 text-white font-medium text-sm transition-colors duration-300" id="header-links">
+          <li class="nav-item cursor-pointer py-2" data-menu="services">
+            <span class="hover:opacity-75 transition-opacity flex items-center gap-1 focus:outline-none">
+              サービス
+              <svg class="w-3 h-3 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
+            </span>
+          </li>
+          <li class="nav-item cursor-pointer py-2" data-menu="solutions">
+            <span class="hover:opacity-75 transition-opacity flex items-center gap-1 focus:outline-none">
+              ソリューション
+              <svg class="w-3 h-3 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
+            </span>
+          </li>
+          <li class="nav-item cursor-pointer py-2" data-menu="developers">
+            <span class="hover:opacity-75 transition-opacity flex items-center gap-1 focus:outline-none">
+              開発者
+              <svg class="w-3 h-3 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
+            </span>
+          </li>
+          <li class="nav-item cursor-pointer py-2" data-menu="resources">
+            <span class="hover:opacity-75 transition-opacity flex items-center gap-1 focus:outline-none">
+              リソース
+              <svg class="w-3 h-3 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
+            </span>
+          </li>
+          <li class="cursor-pointer py-2">
+            <a href="#" class="hover:opacity-75 transition-opacity focus:outline-none focus:ring-2 focus:ring-stripe-purple rounded">料金体系</a>
+          </li>
+        </ul>
+
+        <!-- Right Side CTA / Login -->
+        <div class="hidden lg:flex items-center space-x-6 text-sm font-medium">
+          <a href="#" class="text-white hover:opacity-75 transition-opacity focus:outline-none focus:ring-2 focus:ring-stripe-purple rounded" id="header-signin">サインイン</a>
+          <a href="#" class="bg-stripe-purple hover:bg-stripe-darkPurple text-white px-4 py-2 rounded-full shadow-md hover:shadow-lg hover:-translate-y-[1px] transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-stripe-purple" id="header-cta">
+            今すぐ始める
+            <svg class="inline-block w-3 h-3 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+          </a>
+        </div>
+
+        <!-- Mobile Menu Toggle Button -->
+        <button id="mobile-toggle" class="lg:hidden z-50 text-white p-2 focus:outline-none focus:ring-2 focus:ring-stripe-purple rounded-md" aria-expanded="false" aria-controls="mobile-menu" aria-label="メニューを開閉する">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" id="hamburger-icon">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+        </button>
+      </nav>
+
+      <!-- Mega Menu Dropdown Structure -->
+      <div id="dropdown-wrapper" class="absolute left-0 top-[60px] w-full pointer-events-none transition-all duration-300 z-50">
+        <div id="dropdown-card" class="absolute left-1/2 -translate-x-1/2 w-[600px] h-[350px] bg-white rounded-2xl shadow-stripe border border-gray-100 opacity-0 scale-[0.95] pointer-events-auto transition-all duration-300 origin-[50%_0] overflow-hidden">
+          <!-- Dropdown Arrow -->
+          <div id="dropdown-arrow" class="absolute top-0 left-1/2 -mt-2 -ml-2 w-4 h-4 bg-white rotate-45 border-t border-l border-gray-100 transition-all duration-200"></div>
+          
+          <div class="relative w-full h-full p-8">
+            <!-- 1. Services Menu Pane (w: 660px, h: 420px) -->
+            <div id="pane-services" class="absolute top-8 left-8 right-8 transition-all duration-300 opacity-0 pointer-events-none transform translate-x-4">
+              <div class="grid grid-cols-3 gap-8 text-sm">
+                <div>
+                  <h3 class="font-semibold text-xs text-stripe-gray tracking-wider uppercase mb-3">決済</h3>
+                  <ul class="space-y-4">
+                    <li>
+                      <a href="#" class="group flex items-start gap-3">
+                        <div class="bg-stripe-bg p-2 rounded-lg text-stripe-purple group-hover:bg-purple-100 transition-colors">
+                          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+                        </div>
+                        <div>
+                          <div class="font-medium text-stripe-navy group-hover:text-stripe-purple transition-colors">オンライン決済</div>
+                          <p class="text-xs text-stripe-gray mt-0.5">多種多様な決済手段に対応</p>
+                        </div>
+                      </a>
+                    </li>
+                    <li>
+                      <a href="#" class="group flex items-start gap-3">
+                        <div class="bg-stripe-bg p-2 rounded-lg text-stripe-purple group-hover:bg-purple-100 transition-colors">
+                          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                        </div>
+                        <div>
+                          <div class="font-medium text-stripe-navy group-hover:text-stripe-purple transition-colors">Stripe Billing</div>
+                          <p class="text-xs text-stripe-gray mt-0.5">サブスクリプション課金自動化</p>
+                        </div>
+                      </a>
+                    </li>
+                  </ul>
+                </div>
+                <div>
+                  <h3 class="font-semibold text-xs text-stripe-gray tracking-wider uppercase mb-3">金融サービス</h3>
+                  <ul class="space-y-4">
+                    <li>
+                      <a href="#" class="group flex items-start gap-3">
+                        <div class="bg-stripe-bg p-2 rounded-lg text-stripe-purple group-hover:bg-purple-100 transition-colors">
+                          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        </div>
+                        <div>
+                          <div class="font-medium text-stripe-navy group-hover:text-stripe-purple transition-colors">Stripe Issuing</div>
+                          <p class="text-xs text-stripe-gray mt-0.5">独自の仮想・リアルカード作成</p>
+                        </div>
+                      </a>
+                    </li>
+                    <li>
+                      <a href="#" class="group flex items-start gap-3">
+                        <div class="bg-stripe-bg p-2 rounded-lg text-stripe-purple group-hover:bg-purple-100 transition-colors">
+                          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z"/></svg>
+                        </div>
+                        <div>
+                          <div class="font-medium text-stripe-navy group-hover:text-stripe-purple transition-colors">組込み型金融</div>
+                          <p class="text-xs text-stripe-gray mt-0.5">金融サービスを製品に組込み</p>
+                        </div>
+                      </a>
+                    </li>
+                  </ul>
+                </div>
+                <div>
+                  <h3 class="font-semibold text-xs text-stripe-gray tracking-wider uppercase mb-3">ビジネス運営</h3>
+                  <ul class="space-y-4">
+                    <li>
+                      <a href="#" class="group flex items-start gap-3">
+                        <div class="bg-stripe-bg p-2 rounded-lg text-stripe-purple group-hover:bg-purple-100 transition-colors">
+                          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        </div>
+                        <div>
+                          <div class="font-medium text-stripe-navy group-hover:text-stripe-purple transition-colors">Stripe Radar</div>
+                          <p class="text-xs text-stripe-gray mt-0.5">AIを活用したリアルタイム不正防御</p>
+                        </div>
+                      </a>
+                    </li>
+                    <li>
+                      <a href="#" class="group flex items-start gap-3">
+                        <div class="bg-stripe-bg p-2 rounded-lg text-stripe-purple group-hover:bg-purple-100 transition-colors">
+                          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                        </div>
+                        <div>
+                          <div class="font-medium text-stripe-navy group-hover:text-stripe-purple transition-colors">Stripe Sigma</div>
+                          <p class="text-xs text-stripe-gray mt-0.5">SQLによる迅速なビジネスインサイト</p>
+                        </div>
+                      </a>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+
+            <!-- 2. Solutions Menu Pane (w: 540px, h: 340px) -->
+            <div id="pane-solutions" class="absolute top-8 left-8 right-8 transition-all duration-300 opacity-0 pointer-events-none transform translate-x-4">
+              <div class="grid grid-cols-2 gap-8 text-sm">
+                <div>
+                  <h3 class="font-semibold text-xs text-stripe-gray tracking-wider uppercase mb-3">企業規模別</h3>
+                  <ul class="space-y-4">
+                    <li>
+                      <a href="#" class="group">
+                        <div class="font-medium text-stripe-navy group-hover:text-stripe-purple transition-colors">スタートアップ</div>
+                        <p class="text-xs text-stripe-gray mt-0.5">スピーディな立ち上げと成長を実現</p>
+                      </a>
+                    </li>
+                    <li>
+                      <a href="#" class="group">
+                        <div class="font-medium text-stripe-navy group-hover:text-stripe-purple transition-colors">グローバル大企業</div>
+                        <p class="text-xs text-stripe-gray mt-0.5">堅牢で安全な金融インフラを提供</p>
+                      </a>
+                    </li>
+                  </ul>
+                </div>
+                <div>
+                  <h3 class="font-semibold text-xs text-stripe-gray tracking-wider uppercase mb-3">ビジネスモデル別</h3>
+                  <ul class="space-y-4">
+                    <li>
+                      <a href="#" class="group">
+                        <div class="font-medium text-stripe-navy group-hover:text-stripe-purple transition-colors">SaaS & サブスク</div>
+                        <p class="text-xs text-stripe-gray mt-0.5">定期課金ビジネスをスケール</p>
+                      </a>
+                    </li>
+                    <li>
+                      <a href="#" class="group">
+                        <div class="font-medium text-stripe-navy group-hover:text-stripe-purple transition-colors">プラットフォーム & マーケットプレイス</div>
+                        <p class="text-xs text-stripe-gray mt-0.5">複数売り手への支払・送金管理</p>
+                      </a>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3. Developers Menu Pane (w: 540px, h: 380px) -->
+            <div id="pane-developers" class="absolute top-8 left-8 right-8 transition-all duration-300 opacity-0 pointer-events-none transform translate-x-4">
+              <div class="grid grid-cols-2 gap-8 text-sm">
+                <div>
+                  <h3 class="font-semibold text-xs text-stripe-gray tracking-wider uppercase mb-3">リファレンス</h3>
+                  <ul class="space-y-4">
+                    <li>
+                      <a href="#" class="group flex items-start gap-3">
+                        <div class="text-stripe-purple mt-0.5">
+                          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                        </div>
+                        <div>
+                          <div class="font-medium text-stripe-navy group-hover:text-stripe-purple transition-colors">ドキュメント</div>
+                          <p class="text-xs text-stripe-gray mt-0.5">API統合ガイドと解説</p>
+                        </div>
+                      </a>
+                    </li>
+                    <li>
+                      <a href="#" class="group flex items-start gap-3">
+                        <div class="text-stripe-purple mt-0.5">
+                          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
+                        </div>
+                        <div>
+                          <div class="font-medium text-stripe-navy group-hover:text-stripe-purple transition-colors">APIリファレンス</div>
+                          <p class="text-xs text-stripe-gray mt-0.5">エンドポイントとリクエスト仕様</p>
+                        </div>
+                      </a>
+                    </li>
+                  </ul>
+                </div>
+                <div>
+                  <h3 class="font-semibold text-xs text-stripe-gray tracking-wider uppercase mb-3">エコシステム</h3>
+                  <ul class="space-y-4">
+                    <li>
+                      <a href="#" class="group flex items-start gap-3">
+                        <div class="text-stripe-purple mt-0.5">
+                          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                        </div>
+                        <div>
+                          <div class="font-medium text-stripe-navy group-hover:text-stripe-purple transition-colors">公式ライブラリ</div>
+                          <p class="text-xs text-stripe-gray mt-0.5">主要言語用のSDKとパッケージ</p>
+                        </div>
+                      </a>
+                    </li>
+                    <li>
+                      <a href="#" class="group flex items-start gap-3">
+                        <div class="text-stripe-purple mt-0.5">
+                          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/></svg>
+                        </div>
+                        <div>
+                          <div class="font-medium text-stripe-navy group-hover:text-stripe-purple transition-colors">開発者ポータル</div>
+                          <p class="text-xs text-stripe-gray mt-0.5">Webhooks や API キーのテスト管理</p>
+                        </div>
+                      </a>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+
+            <!-- 4. Resources Menu Pane (w: 480px, h: 340px) -->
+            <div id="pane-resources" class="absolute top-8 left-8 right-8 transition-all duration-300 opacity-0 pointer-events-none transform translate-x-4">
+              <div class="grid grid-cols-2 gap-8 text-sm">
+                <div>
+                  <h3 class="font-semibold text-xs text-stripe-gray tracking-wider uppercase mb-3">リソース</h3>
+                  <ul class="space-y-4">
+                    <li>
+                      <a href="#" class="group">
+                        <div class="font-medium text-stripe-navy group-hover:text-stripe-purple transition-colors">Stripe ガイド</div>
+                        <p class="text-xs text-stripe-gray mt-0.5">決済と金融のベストプラクティス</p>
+                      </a>
+                    </li>
+                    <li>
+                      <a href="#" class="group">
+                        <div class="font-medium text-stripe-navy group-hover:text-stripe-purple transition-colors">導入事例</div>
+                        <p class="text-xs text-stripe-gray mt-0.5">Stripeを活用した成長ストーリー</p>
+                      </a>
+                    </li>
+                  </ul>
+                </div>
+                <div>
+                  <h3 class="font-semibold text-xs text-stripe-gray tracking-wider uppercase mb-3">サポート</h3>
+                  <ul class="space-y-4">
+                    <li>
+                      <a href="#" class="group">
+                        <div class="font-medium text-stripe-navy group-hover:text-stripe-purple transition-colors">サポートセンター</div>
+                        <p class="text-xs text-stripe-gray mt-0.5">24時間365日のヘルプデスク</p>
+                      </a>
+                    </li>
+                    <li>
+                      <a href="#" class="group">
+                        <div class="font-medium text-stripe-navy group-hover:text-stripe-purple transition-colors">パートナーディレクトリ</div>
+                        <p class="text-xs text-stripe-gray mt-0.5">認定システムインテグレーター</p>
+                      </a>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Full-screen Navigation Menu overlay -->
+    <div id="mobile-menu" class="hidden fixed inset-0 w-full h-screen bg-stripe-navy text-white z-40 p-6 pt-24 overflow-y-auto flex flex-col justify-between" aria-hidden="true">
+      <div class="space-y-8 text-xl font-semibold">
+        <div>
+          <div class="text-stripe-gray text-xs uppercase tracking-wider mb-2">サービス</div>
+          <ul class="space-y-3 pl-2">
+            <li><a href="#" class="hover:text-stripe-cyan transition-colors">オンライン決済</a></li>
+            <li><a href="#" class="hover:text-stripe-cyan transition-colors">Stripe Billing (サブスク課金)</a></li>
+            <li><a href="#" class="hover:text-stripe-cyan transition-colors">Stripe Issuing (カード発行)</a></li>
+            <li><a href="#" class="hover:text-stripe-cyan transition-colors">Stripe Radar (不正防止)</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="text-stripe-gray text-xs uppercase tracking-wider mb-2">ソリューション</div>
+          <ul class="space-y-3 pl-2">
+            <li><a href="#" class="hover:text-stripe-cyan transition-colors">スタートアップ</a></li>
+            <li><a href="#" class="hover:text-stripe-cyan transition-colors">大企業</a></li>
+            <li><a href="#" class="hover:text-stripe-cyan transition-colors">SaaS & 定期課金</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="text-stripe-gray text-xs uppercase tracking-wider mb-2">開発者</div>
+          <ul class="space-y-3 pl-2">
+            <li><a href="#" class="hover:text-stripe-cyan transition-colors">ドキュメント</a></li>
+            <li><a href="#" class="hover:text-stripe-cyan transition-colors">API リファレンス</a></li>
+          </ul>
+        </div>
+        <div>
+          <a href="#" class="block hover:text-stripe-cyan transition-colors py-1">料金体系</a>
+        </div>
+      </div>
+
+      <div class="border-t border-slate-800 pt-6 space-y-4">
+        <a href="#" class="block w-full text-center py-3 border border-slate-700 rounded-xl hover:bg-slate-800 transition-colors font-medium">サインイン</a>
+        <a href="#" class="block w-full text-center py-3 bg-stripe-purple rounded-xl hover:bg-stripe-darkPurple transition-all font-medium">今すぐ始める</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= 2. HERO SECTION ================= -->
+  <section id="hero" class="relative min-h-screen flex items-center pt-20 md:pt-28 pb-32 overflow-hidden" aria-labelledby="hero-title">
+    <!-- Animated Fluid Gradient Canvas Background -->
+    <div class="absolute inset-0 z-0 overflow-hidden hero-slant bg-stripe-bg">
+      <canvas id="hero-canvas" class="absolute inset-0 w-full h-full object-cover filter blur-[40px] saturate-[1.4] opacity-90"></canvas>
+      <div class="absolute inset-0 bg-gradient-to-b from-transparent to-[#F6F9FC] opacity-40"></div>
+    </div>
+
+    <!-- Slanted line design matching Stripe's slants -->
+    <div class="absolute inset-x-0 bottom-0 h-40 bg-[#F6F9FC] pointer-events-none transform origin-bottom-left -skew-y-[4deg] md:-skew-y-[6deg]"></div>
+
+    <div class="relative z-10 max-w-7xl mx-auto px-6 w-full grid grid-cols-1 lg:grid-cols-12 gap-12 items-center mt-8 lg:mt-0">
+      
+      <!-- Text Info (Left Column) -->
+      <div class="lg:col-span-7 flex flex-col items-start text-stripe-navy z-10">
+        <!-- Live GDP Share Banner -->
+        <div class="inline-flex items-center gap-2 bg-white/70 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/60 shadow-sm text-xs font-semibold tracking-wide mb-8 animate-fade-in">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span>
+          <span>Stripe 上の決済額が全世界の GDP に占める割合:</span>
+          <span id="gdp-counter" class="text-stripe-purple font-mono font-bold w-16 text-right">0.0000%</span>
+        </div>
+
+        <!-- Heading H1 with strict size limits and styling -->
+        <h1 id="hero-title" class="tracking-tight mb-8" style="font-size: clamp(2.3rem, 5.5vw, 5rem); font-weight: 700; letter-spacing: -0.03em; line-height: 1.05;">
+          <span class="text-stripe-purple italic block mb-2">事業成長を支える金融インフラ。</span>
+          決済から組込み型金融、エージェンティックコマースまで、企業の収益最大化を支援。
+        </h1>
+
+        <!-- Sub text -->
+        <p class="text-stripe-gray text-lg md:text-xl font-normal leading-relaxed max-w-2xl mb-8">
+          スタートアップからグローバル企業まで、Stripe を利用して支払いを受け入れ、ビジネスを拡大し、オンラインおよび実店舗での取引を統合管理できます。
+        </p>
+
+        <!-- CTA Buttons -->
+        <div class="flex flex-col sm:flex-row gap-4 w-full sm:w-auto">
+          <a href="#" class="bg-stripe-purple hover:bg-stripe-darkPurple text-white px-6 py-3 rounded-full font-semibold shadow-stripe hover:shadow-stripeHover hover:-translate-y-[2px] active:translate-y-0 transition-all text-center focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-stripe-purple">
+            始める
+          </a>
+          <a href="#" class="bg-white/80 hover:bg-white text-stripe-navy border border-slate-200 px-6 py-3 rounded-full font-semibold shadow-sm hover:shadow-md hover:-translate-y-[2px] active:translate-y-0 transition-all inline-flex items-center justify-center gap-2 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-stripe-purple">
+            <!-- Google G Icon -->
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+              <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+              <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" fill="#FBBC05"/>
+              <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" fill="#EA4335"/>
+            </svg>
+            Google で登録
+          </a>
+        </div>
+      </div>
+
+      <!-- Hero Visual Dashboard (Right Column) -->
+      <div class="lg:col-span-5 relative z-10 flex justify-center lg:justify-end animate-fade-in-up">
+        <!-- Dashboard Representation -->
+        <div class="relative w-full max-w-[440px] bg-slate-900 rounded-2xl shadow-stripe border border-slate-800 p-6 overflow-hidden">
+          <div class="flex items-center justify-between pb-4 border-b border-slate-800">
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-rose-500"></span>
+              <span class="w-3 h-3 rounded-full bg-amber-500"></span>
+              <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
+            </div>
+            <div class="text-xs text-slate-400 font-mono">Stripe Live Mode</div>
+          </div>
+          
+          <div class="pt-6 space-y-6">
+            <div>
+              <div class="text-xs text-slate-400 font-semibold tracking-wider uppercase mb-1">売上 (本日)</div>
+              <div class="text-3xl font-bold text-white font-mono">¥1,284,500</div>
+            </div>
+
+            <!-- Tiny chart mockup -->
+            <div class="h-32 w-full flex items-end gap-1.5 pt-4">
+              <div class="bg-indigo-500 h-10 w-full rounded-t-sm opacity-60"></div>
+              <div class="bg-indigo-500 h-16 w-full rounded-t-sm opacity-70"></div>
+              <div class="bg-indigo-500 h-12 w-full rounded-t-sm opacity-60"></div>
+              <div class="bg-indigo-500 h-24 w-full rounded-t-sm opacity-80"></div>
+              <div class="bg-indigo-500 h-32 w-full rounded-t-sm"></div>
+              <div class="bg-indigo-500 h-20 w-full rounded-t-sm opacity-70"></div>
+              <div class="bg-stripe-cyan h-28 w-full rounded-t-sm"></div>
+            </div>
+
+            <!-- Recent events -->
+            <div>
+              <div class="text-xs text-slate-400 font-semibold tracking-wider uppercase mb-3">最新のトランザクション</div>
+              <div class="space-y-3">
+                <div class="flex items-center justify-between text-sm">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                    <span class="text-slate-300 font-mono">usr_8923fd</span>
+                  </div>
+                  <span class="text-slate-400">¥12,000</span>
+                </div>
+                <div class="flex items-center justify-between text-sm">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                    <span class="text-slate-300 font-mono">usr_4492da</span>
+                  </div>
+                  <span class="text-slate-400">¥49,800</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+    </div>
+  </section>
+
+  <!-- ================= 3. BENTO GRID SECTION ================= -->
+  <section id="bento" class="relative py-24 bg-[#F6F9FC]" aria-labelledby="bento-title">
+    <div class="max-w-7xl mx-auto px-6">
+      <div class="max-w-3xl mb-16">
+        <h2 id="bento-title" class="text-3xl md:text-5xl font-semibold tracking-tight text-stripe-navy mb-4">
+          ビジネスの形態を問わない、柔軟なプラットフォーム。
+        </h2>
+        <p class="text-stripe-gray text-lg">
+          Stripe が提供する強力なビルディングブロック。必要なコンポーネントを自由に組み合わせて、最適な決済フローと財務オペレーションを設計できます。
+        </p>
+      </div>
+
+      <!-- Bento Grid (3 cols, 3 rows on md/lg) -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        
+        <!-- CARD 1: Online/In-person (2x1) -->
+        <div class="md:col-span-2 bg-white rounded-3xl p-8 shadow-md border border-slate-100 flex flex-col justify-between group hover:-translate-y-1 hover:shadow-stripeHover transition-all duration-300 overflow-hidden relative min-h-[340px]">
+          <div>
+            <div class="flex items-center gap-3 mb-4">
+              <div class="bg-indigo-50 p-2.5 rounded-xl text-stripe-purple">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+              </div>
+              <h3 class="text-xl font-bold text-stripe-navy">オンライン & 対面決済</h3>
+            </div>
+            <p class="text-stripe-gray text-sm md:text-base max-w-md">
+              API を数行追加するだけで、デビットカード、クレジットカード、モバイルウォレットなど、世界中のあらゆる決済手段に対応。
+            </p>
+          </div>
+          
+          <!-- Mock Interactive Checkout Form inside Card -->
+          <div class="mt-8 md:mt-0 md:absolute md:bottom-6 md:right-8 w-full max-w-[280px] bg-slate-50 border border-slate-200 rounded-xl p-4 shadow-sm self-center">
+            <h4 class="text-xs font-bold text-stripe-gray uppercase tracking-wider mb-3">お支払いシミュレーター</h4>
+            <form id="bento-payment-form" onsubmit="event.preventDefault(); simulatePayment();" class="space-y-2.5">
+              <div>
+                <label for="sim-email" class="sr-only">メールアドレス</label>
+                <input id="sim-email" type="email" placeholder="email@example.com" class="w-full text-xs px-2.5 py-1.5 bg-white border border-slate-200 rounded-md focus:ring-1 focus:ring-stripe-purple outline-none" required>
+              </div>
+              <div class="relative">
+                <label for="sim-card" class="sr-only">カード情報</label>
+                <input id="sim-card" type="text" placeholder="4242 4242 4242 4242" class="w-full text-xs px-2.5 py-1.5 bg-white border border-slate-200 rounded-md focus:ring-1 focus:ring-stripe-purple outline-none" required>
+              </div>
+              <button id="sim-pay-btn" type="submit" class="w-full bg-stripe-purple hover:bg-stripe-darkPurple text-white text-xs font-semibold py-2 rounded-md transition-colors shadow-sm">
+                ¥5,000 を支払う
+              </button>
+            </form>
+            <div id="sim-success" class="hidden flex flex-col items-center justify-center py-4 text-emerald-600 font-semibold text-xs space-y-1 animate-fade-in">
+              <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              <span>決済成功！(Liveテスト)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- CARD 2: Subscriptions (1x2) -->
+        <div class="md:row-span-2 bg-white rounded-3xl p-8 shadow-md border border-slate-100 flex flex-col justify-between group hover:-translate-y-1 hover:shadow-stripeHover transition-all duration-300 min-h-[380px]">
+          <div>
+            <div class="flex items-center gap-3 mb-4">
+              <div class="bg-indigo-50 p-2.5 rounded-xl text-stripe-purple">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              </div>
+              <h3 class="text-xl font-bold text-stripe-navy">サブスク課金 (Billing)</h3>
+            </div>
+            <p class="text-stripe-gray text-sm mb-6">
+              継続課金や柔軟な価格設定を自動化。解約防止機能と自動リトライで顧客生涯価値（LTV）を最大化します。
+            </p>
+          </div>
+
+          <!-- Billing Plan Simulator UI -->
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+            <h4 class="text-xs font-bold text-stripe-gray uppercase tracking-wider">収益プラン予測</h4>
+            <div class="flex gap-2">
+              <button onclick="updateBillingPlan('standard', 4900)" class="flex-1 bg-white hover:bg-slate-100 border border-slate-200 text-[10px] py-1 rounded font-medium focus:ring-1 focus:ring-stripe-purple" id="billing-btn-std">Standard</button>
+              <button onclick="updateBillingPlan('pro', 14900)" class="flex-1 bg-white hover:bg-slate-100 border border-slate-200 text-[10px] py-1 rounded font-medium focus:ring-1 focus:ring-stripe-purple" id="billing-btn-pro">Growth Pro</button>
+            </div>
+            <div class="bg-white p-3 border border-slate-200 rounded-lg flex justify-between items-center">
+              <div>
+                <div class="text-[10px] text-stripe-gray uppercase">年間MRR予測</div>
+                <div id="billing-mrr" class="text-lg font-bold text-stripe-navy font-mono">¥4,900,000</div>
+              </div>
+              <span class="text-xs text-emerald-500 font-semibold font-mono bg-emerald-50 px-1.5 py-0.5 rounded">+15.2%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- CARD 3: Agentic Commerce (1x1) -->
+        <div class="bg-white rounded-3xl p-8 shadow-md border border-slate-100 flex flex-col justify-between group hover:-translate-y-1 hover:shadow-stripeHover transition-all duration-300 min-h-[300px]">
+          <div>
+            <div class="flex items-center gap-3 mb-4">
+              <div class="bg-indigo-50 p-2.5 rounded-xl text-stripe-purple">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+              </div>
+              <h3 class="text-xl font-bold text-stripe-navy">エージェンティックコマース</h3>
+            </div>
+            <p class="text-stripe-gray text-xs md:text-sm">
+              AI エージェントが自律的にトランザクションを検証・実行するための高度な決済インフラを設計。
+            </p>
+          </div>
+
+          <!-- Shell Terminal Simulation -->
+          <div class="bg-slate-900 rounded-xl p-3 font-mono text-[10px] text-green-400 space-y-1.5 select-none overflow-hidden h-[90px]">
+            <div class="flex items-center gap-1.5 border-b border-slate-800 pb-1 text-slate-500">
+              <span class="w-1.5 h-1.5 rounded-full bg-slate-600"></span>
+              <span>agent-terminal</span>
+            </div>
+            <div class="flex gap-1">
+              <span class="text-indigo-400">$</span>
+              <span id="agent-terminal-line">run agentic_payout.sh</span>
+            </div>
+            <div id="agent-terminal-output" class="text-slate-400">Initializing transaction... succeeded</div>
+          </div>
+        </div>
+
+        <!-- CARD 4: Card Issuing (1x1) -->
+        <div class="bg-white rounded-3xl p-8 shadow-md border border-slate-100 flex flex-col justify-between group hover:-translate-y-1 hover:shadow-stripeHover transition-all duration-300 min-h-[300px]">
+          <div>
+            <div class="flex items-center gap-3 mb-4">
+              <div class="bg-indigo-50 p-2.5 rounded-xl text-stripe-purple">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+              </div>
+              <h3 class="text-xl font-bold text-stripe-navy">カード発行 (Issuing)</h3>
+            </div>
+            <p class="text-stripe-gray text-xs md:text-sm">
+              独自のバーチャルおよびリアルカードを瞬時に発行。動的な利用額制限もコードで完全にコントロール。
+            </p>
+          </div>
+
+          <!-- Card Freeze Interactive Visual -->
+          <div class="relative flex flex-col items-center">
+            <div id="issuing-card-visual" class="w-full max-w-[190px] h-[110px] bg-gradient-to-tr from-slate-900 to-indigo-950 text-white rounded-xl p-3 flex flex-col justify-between shadow-card transition-all duration-300 relative overflow-hidden">
+              <!-- Frozen overlay -->
+              <div id="card-frozen-overlay" class="absolute inset-0 bg-slate-950/80 backdrop-blur-[2px] opacity-0 pointer-events-none flex flex-col items-center justify-center transition-opacity duration-300 z-10">
+                <svg class="w-6 h-6 text-amber-400 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                <span class="text-[9px] tracking-wider uppercase font-semibold text-slate-300">カード一時停止中</span>
+              </div>
+
+              <div class="flex justify-between items-start">
+                <span class="text-[9px] tracking-widest font-bold">STRIPE CORP</span>
+                <!-- Logo symbol -->
+                <span class="w-3.5 h-3.5 rounded-full bg-white/20"></span>
+              </div>
+              <div class="text-xs tracking-wider font-mono my-1.5">•••• •••• •••• 4242</div>
+              <div class="flex justify-between items-end text-[8px] opacity-80">
+                <span>08 / 28</span>
+                <span class="font-bold">VISA</span>
+              </div>
+            </div>
+            <button onclick="toggleCardFreeze()" class="mt-3 text-[10px] text-stripe-purple font-semibold hover:text-stripe-darkPurple transition-colors" id="freeze-btn">
+              カードを一時停止する
+            </button>
+          </div>
+        </div>
+
+        <!-- CARD 5: Stablecoins & Crypto (1x1) -->
+        <div class="bg-white rounded-3xl p-8 shadow-md border border-slate-100 flex flex-col justify-between group hover:-translate-y-1 hover:shadow-stripeHover transition-all duration-300 min-h-[300px]">
+          <div>
+            <div class="flex items-center gap-3 mb-4">
+              <div class="bg-indigo-50 p-2.5 rounded-xl text-stripe-purple">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              </div>
+              <h3 class="text-xl font-bold text-stripe-navy">ステーブルコイン決済</h3>
+            </div>
+            <p class="text-stripe-gray text-xs md:text-sm">
+              USDC 等の暗号資産決済を数分で自社決済フローへ追加。世界中のユーザーから即座かつ安価に受取可能。
+            </p>
+          </div>
+
+          <!-- Transaction Box Mockup -->
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2">
+            <div class="flex justify-between items-center text-[10px]">
+              <span class="font-semibold text-stripe-gray">ネットワーク支払</span>
+              <span class="bg-indigo-100 text-stripe-purple font-mono px-1 rounded">Solana / USDC</span>
+            </div>
+            <div class="flex items-center justify-between text-xs py-1 border-y border-dashed border-slate-200">
+              <span class="font-mono text-slate-400">0x8a92...2e</span>
+              <span class="font-mono text-emerald-600 font-bold">+$500.00</span>
+            </div>
+            <div class="flex items-center justify-between text-[9px] text-slate-400">
+              <span>承認完了: 1.2秒</span>
+              <span class="flex items-center gap-0.5 text-emerald-500 font-semibold">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> 成功
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- CARD 6: Platforms & Connect (2x1) -->
+        <div class="md:col-span-2 bg-white rounded-3xl p-8 shadow-md border border-slate-100 flex flex-col justify-between group hover:-translate-y-1 hover:shadow-stripeHover transition-all duration-300 overflow-hidden relative min-h-[340px]">
+          <div>
+            <div class="flex items-center gap-3 mb-4">
+              <div class="bg-indigo-50 p-2.5 rounded-xl text-stripe-purple">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+              </div>
+              <h3 class="text-xl font-bold text-stripe-navy">プラットフォーム決済 (Connect)</h3>
+            </div>
+            <p class="text-stripe-gray text-sm md:text-base max-w-md">
+              マーケットプレイスやマルチテナント SaaS のための国際送金インフラ。販売者への入金サイクルを高度に制御。
+            </p>
+          </div>
+
+          <!-- Merchant payouts mockup -->
+          <div class="mt-8 md:mt-0 md:absolute md:bottom-6 md:right-8 w-full max-w-[280px] bg-slate-50 border border-slate-200 rounded-xl p-4 shadow-sm self-center">
+            <h4 class="text-xs font-bold text-stripe-gray uppercase tracking-wider mb-2">出金管理システム</h4>
+            <div class="space-y-2.5">
+              <div class="flex justify-between items-center text-xs">
+                <div>
+                  <div class="font-medium text-slate-700">加盟店A: レストラン雅</div>
+                  <div class="text-[9px] text-slate-400">保留中: ¥128,000</div>
+                </div>
+                <button onclick="triggerDemoPayout(this)" class="bg-stripe-purple hover:bg-stripe-darkPurple text-white text-[10px] px-2.5 py-1 rounded transition-all font-semibold">出金処理</button>
+              </div>
+              <div class="flex justify-between items-center text-xs">
+                <div>
+                  <div class="font-medium text-slate-700">加盟店B: ブティック桜</div>
+                  <div class="text-[9px] text-slate-400">保留中: ¥450,000</div>
+                </div>
+                <button onclick="triggerDemoPayout(this)" class="bg-stripe-purple hover:bg-stripe-darkPurple text-white text-[10px] px-2.5 py-1 rounded transition-all font-semibold">出金処理</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 4. GLOBAL STATS + BURST (stripe.com/jp) ================= -->
+  <section id="global-stats" class="relative bg-[#06101a] text-white overflow-hidden" aria-labelledby="global-stats-title">
+    <div class="max-w-7xl mx-auto px-6 pt-20 md:pt-24 pb-10 md:pb-14 relative z-10">
+      <h2 id="global-stats-title" class="text-3xl md:text-5xl font-semibold tracking-tight text-center mb-14 md:mb-20 leading-tight text-white/95">
+        グローバルなコマースを<br class="md:hidden">支える基盤
+      </h2>
+
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-8 md:gap-10">
+        <div class="kpi-item opacity-0 transition-all duration-700 transform translate-y-4">
+          <div class="font-bold text-white tracking-tight leading-none mb-2" style="font-size: clamp(2.5rem, 5vw, 4.5rem);" data-target="135" data-suffix="+">0+</div>
+          <p class="text-slate-300 text-sm md:text-base leading-snug">対応通貨と決済手段</p>
+        </div>
+
+        <div class="kpi-item opacity-0 transition-all duration-700 transform translate-y-4" style="transition-delay: 120ms;">
+          <div class="font-bold text-white tracking-tight leading-none mb-2" style="font-size: clamp(2.5rem, 5vw, 4.5rem);" data-target="1.9" data-prefix="$" data-suffix="兆">0兆</div>
+          <p class="text-slate-300 text-sm md:text-base leading-snug">2025 年の決済処理総額。</p>
+        </div>
+
+        <div class="kpi-item opacity-0 transition-all duration-700 transform translate-y-4" style="transition-delay: 240ms;">
+          <div class="font-bold text-white tracking-tight leading-none mb-2" style="font-size: clamp(2.5rem, 5vw, 4.5rem);" data-target="99.999" data-suffix="%">0%</div>
+          <p class="text-slate-300 text-sm md:text-base leading-snug">Stripe サービスの稼働率</p>
+        </div>
+
+        <div class="kpi-item opacity-0 transition-all duration-700 transform translate-y-4" style="transition-delay: 360ms;">
+          <div class="font-bold text-white tracking-tight leading-none mb-2" style="font-size: clamp(2.5rem, 5vw, 4.5rem);" data-target="2" data-suffix="億+">0億+</div>
+          <p class="text-slate-300 text-sm md:text-base leading-snug">Stripe Billing 上のサブスクリプション数</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="stats-burst-container" class="relative w-full h-[260px] sm:h-[320px] md:h-[400px]">
+      <canvas id="stats-burst-canvas" class="absolute inset-0 w-full h-full" aria-hidden="true"></canvas>
+    </div>
+  </section>
+
+  <!-- ================= 5. CUSTOMER ACCORDION ================= -->
+  <section id="customers" class="relative py-24 bg-[#F6F9FC]" aria-labelledby="customers-title">
+    <div class="max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+      
+      <!-- Accordion Header & List (Left Column) -->
+      <div class="lg:col-span-7 space-y-6">
+        <h2 id="customers-title" class="text-3xl md:text-5xl font-semibold tracking-tight text-stripe-navy mb-8">
+          世界の成長企業が、決済に Stripe を導入しています。
+        </h2>
+
+        <!-- Accordion Component -->
+        <div class="space-y-4">
+          
+          <!-- Accordion Item 1: Hertz -->
+          <div class="accordion-item border-b border-slate-200 pb-4">
+            <button onclick="toggleAccordion(0)" class="w-full flex justify-between items-center text-left py-3 text-lg font-bold text-stripe-navy hover:text-stripe-purple transition-colors outline-none focus:ring-2 focus:ring-stripe-purple rounded" aria-expanded="true" aria-controls="accordion-content-0">
+              <span>Hertz</span>
+              <svg class="w-5 h-5 transform transition-transform duration-300 rotate-180 accordion-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div id="accordion-content-0" class="accordion-content overflow-hidden transition-all duration-300 max-h-40">
+              <div class="pt-2 text-sm text-stripe-gray space-y-4">
+                <p>Hertz は、デジタル顧客体験を強化し、Stripe の決済端末と統合することで、世界中でのレンタカー支払いを一元化しました。</p>
+                <div class="grid grid-cols-2 gap-4 pt-2">
+                  <div>
+                    <div class="text-xl font-bold text-stripe-navy">160ヵ国</div>
+                    <div class="text-[11px] uppercase tracking-wider text-stripe-gray">グローバル展開</div>
+                  </div>
+                  <div>
+                    <div class="text-xl font-bold text-stripe-navy">1.1万拠点</div>
+                    <div class="text-[11px] uppercase tracking-wider text-stripe-gray">全世界の営業所</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Accordion Item 2: URBN -->
+          <div class="accordion-item border-b border-slate-200 pb-4">
+            <button onclick="toggleAccordion(1)" class="w-full flex justify-between items-center text-left py-3 text-lg font-bold text-stripe-navy hover:text-stripe-purple transition-colors outline-none focus:ring-2 focus:ring-stripe-purple rounded" aria-expanded="false" aria-controls="accordion-content-1">
+              <span>URBN</span>
+              <svg class="w-5 h-5 transform transition-transform duration-300 accordion-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div id="accordion-content-1" class="accordion-content overflow-hidden transition-all duration-300 max-h-0">
+              <div class="pt-2 text-sm text-stripe-gray space-y-4">
+                <p>URBN は、Urban Outfitters や Anthropologie などのブランドを展開。Stripe によりオンラインと実店舗の購買データを統合しました。</p>
+                <div class="grid grid-cols-2 gap-4 pt-2">
+                  <div>
+                    <div class="text-xl font-bold text-stripe-navy">5+ ブランド</div>
+                    <div class="text-[11px] uppercase tracking-wider text-stripe-gray">展開ブランド数</div>
+                  </div>
+                  <div>
+                    <div class="text-xl font-bold text-stripe-navy">700+ 店舗</div>
+                    <div class="text-[11px] uppercase tracking-wider text-stripe-gray">世界中の直営店</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Accordion Item 3: Instacart -->
+          <div class="accordion-item border-b border-slate-200 pb-4">
+            <button onclick="toggleAccordion(2)" class="w-full flex justify-between items-center text-left py-3 text-lg font-bold text-stripe-navy hover:text-stripe-purple transition-colors outline-none focus:ring-2 focus:ring-stripe-purple rounded" aria-expanded="false" aria-controls="accordion-content-2">
+              <span>Instacart</span>
+              <svg class="w-5 h-5 transform transition-transform duration-300 accordion-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div id="accordion-content-2" class="accordion-content overflow-hidden transition-all duration-300 max-h-0">
+              <div class="pt-2 text-sm text-stripe-gray space-y-4">
+                <p>Instacart は、食料品配達の需要急増に対応するため、Stripe の決済インフラを活用し迅速で安全なトランザクションを実現。</p>
+                <div class="grid grid-cols-2 gap-4 pt-2">
+                  <div>
+                    <div class="text-xl font-bold text-stripe-navy">60万 顧客</div>
+                    <div class="text-[11px] uppercase tracking-wider text-stripe-gray">月間注文ユーザー</div>
+                  </div>
+                  <div>
+                    <div class="text-xl font-bold text-stripe-navy">1,800+ パートナー</div>
+                    <div class="text-[11px] uppercase tracking-wider text-stripe-gray">提携販売店チェーン</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Accordion Item 4: Le Monde -->
+          <div class="accordion-item border-b border-slate-200 pb-4">
+            <button onclick="toggleAccordion(3)" class="w-full flex justify-between items-center text-left py-3 text-lg font-bold text-stripe-navy hover:text-stripe-purple transition-colors outline-none focus:ring-2 focus:ring-stripe-purple rounded" aria-expanded="false" aria-controls="accordion-content-3">
+              <span>Le Monde</span>
+              <svg class="w-5 h-5 transform transition-transform duration-300 accordion-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div id="accordion-content-3" class="accordion-content overflow-hidden transition-all duration-300 max-h-0">
+              <div class="pt-2 text-sm text-stripe-gray space-y-4">
+                <p>Le Monde は、デジタル購読者向けの新しい支払いシステムをわずか 3 ヶ月で立ち上げ、自動回収率を上げ解約率を劇的に低下させました。</p>
+                <div class="grid grid-cols-2 gap-4 pt-2">
+                  <div>
+                    <div class="text-xl font-bold text-stripe-navy">100% デジタル/紙</div>
+                    <div class="text-[11px] uppercase tracking-wider text-stripe-gray">決済一元管理</div>
+                  </div>
+                  <div>
+                    <div class="text-xl font-bold text-stripe-navy">3ヶ月で導入</div>
+                    <div class="text-[11px] uppercase tracking-wider text-stripe-gray">本番リリース速度</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Accordion Visual Showcase (Right Column) -->
+      <div class="lg:col-span-5 flex justify-center items-center w-full min-h-[320px] relative">
+        
+        <!-- Hertz Showcase Visual -->
+        <div id="showcase-0" class="showcase-panel absolute w-full max-w-[360px] h-[260px] bg-gradient-to-tr from-yellow-400 to-amber-500 rounded-3xl p-6 shadow-stripe transition-opacity duration-500 opacity-100 flex flex-col justify-between text-stripe-navy">
+          <div class="flex justify-between items-center">
+            <span class="text-xl font-extrabold tracking-tight">Hertz</span>
+            <span class="text-xs font-semibold px-2 py-0.5 bg-white/40 rounded-full">GLOBAL</span>
+          </div>
+          <div class="flex justify-center items-center my-4">
+            <!-- Rental Car Mock UI -->
+            <div class="bg-white/95 rounded-xl p-4 shadow-md w-full max-w-[240px] flex items-center gap-3">
+              <div class="bg-amber-100 p-2 rounded-lg text-amber-600">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+              </div>
+              <div>
+                <div class="text-xs font-bold text-stripe-navy">レンタカー決済完了</div>
+                <div class="text-[10px] text-stripe-gray">Stripe Terminal 経由</div>
+              </div>
+            </div>
+          </div>
+          <div class="text-xs opacity-75">160ヵ国で展開される高速インフラ</div>
+        </div>
+
+        <!-- URBN Showcase Visual -->
+        <div id="showcase-1" class="showcase-panel absolute w-full max-w-[360px] h-[260px] bg-gradient-to-tr from-stone-900 to-stone-850 rounded-3xl p-6 shadow-stripe transition-opacity duration-500 opacity-0 flex flex-col justify-between text-white">
+          <div class="flex justify-between items-center">
+            <span class="text-xl font-extrabold tracking-tight">URBN</span>
+            <span class="text-xs font-semibold px-2 py-0.5 bg-white/20 rounded-full">RETAIL</span>
+          </div>
+          <div class="flex justify-center items-center my-4">
+            <!-- Boutique checkout receipt Mock -->
+            <div class="bg-white text-slate-800 rounded-xl p-4 shadow-md w-full max-w-[240px] space-y-1">
+              <div class="text-xs font-bold border-b border-dashed border-slate-200 pb-1.5 flex justify-between">
+                <span>Anthropologie</span>
+                <span class="text-stripe-purple">決済成功</span>
+              </div>
+              <div class="text-[10px] text-slate-400 flex justify-between pt-1">
+                <span>合計:</span>
+                <span class="font-bold text-slate-800">¥18,400</span>
+              </div>
+            </div>
+          </div>
+          <div class="text-xs text-slate-400">オンラインと実店舗の支払いデータを統合</div>
+        </div>
+
+        <!-- Instacart Showcase Visual -->
+        <div id="showcase-2" class="showcase-panel absolute w-full max-w-[360px] h-[260px] bg-gradient-to-tr from-emerald-500 to-green-600 rounded-3xl p-6 shadow-stripe transition-opacity duration-500 opacity-0 flex flex-col justify-between text-white">
+          <div class="flex justify-between items-center">
+            <span class="text-xl font-extrabold tracking-tight">instacart</span>
+            <span class="text-xs font-semibold px-2 py-0.5 bg-white/20 rounded-full">DELIVERY</span>
+          </div>
+          <div class="flex justify-center items-center my-4">
+            <!-- Shopping List UI Mock -->
+            <div class="bg-white text-slate-800 rounded-xl p-4 shadow-md w-full max-w-[240px] space-y-2">
+              <div class="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">配達完了</div>
+              <div class="flex justify-between items-center text-xs">
+                <span class="font-semibold">オーガニック野菜セット</span>
+                <span class="text-slate-500 font-mono">¥3,500</span>
+              </div>
+            </div>
+          </div>
+          <div class="text-xs text-emerald-100">60万人の顧客へ安全かつ高速な送金インフラ</div>
+        </div>
+
+        <!-- Le Monde Showcase Visual -->
+        <div id="showcase-3" class="showcase-panel absolute w-full max-w-[360px] h-[260px] bg-gradient-to-tr from-slate-900 to-slate-950 rounded-3xl p-6 shadow-stripe transition-opacity duration-500 opacity-0 flex flex-col justify-between text-white">
+          <div class="flex justify-between items-center">
+            <span class="text-xl font-serif italic tracking-tight">Le Monde</span>
+            <span class="text-xs font-semibold px-2 py-0.5 bg-white/20 rounded-full">NEWS</span>
+          </div>
+          <div class="flex justify-center items-center my-4">
+            <!-- Editorial News Banner -->
+            <div class="bg-white text-slate-800 rounded-xl p-4 shadow-md w-full max-w-[240px] space-y-1.5">
+              <div class="text-xs font-bold text-center border-b pb-1 border-slate-100">デジタル購読登録</div>
+              <div class="text-[10px] text-slate-500 text-center">月額 ¥980 (初月のみ ¥100)</div>
+              <button class="w-full bg-slate-900 text-white text-[10px] py-1 rounded font-semibold">今すぐ購読を開始する</button>
+            </div>
+          </div>
+          <div class="text-xs text-slate-400">わずか3ヶ月で新規課金フローへ完全移行</div>
+        </div>
+
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ================= 6. STARTUP CAROUSEL ================= -->
+  <section id="startups" class="relative py-20 bg-white" aria-labelledby="startups-title">
+    <div class="max-w-7xl mx-auto px-6">
+      
+      <div class="flex justify-between items-end mb-12">
+        <div>
+          <h2 id="startups-title" class="text-2xl md:text-3xl font-semibold text-stripe-navy mb-2">
+            次世代のスタートアップの成長を支える。
+          </h2>
+          <p class="text-stripe-gray text-sm md:text-base">
+            世界を変革するテクノロジー企業が、Stripe の柔軟な決済システムを採用してビジネスを展開しています。
+          </p>
+        </div>
+        <!-- Arrow control buttons -->
+        <div class="flex gap-2">
+          <button id="startup-prev" class="w-10 h-10 border border-slate-200 rounded-full flex items-center justify-center text-stripe-navy hover:bg-slate-50 transition-colors focus:outline-none focus:ring-2 focus:ring-stripe-purple" aria-label="前にスクロール">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+          </button>
+          <button id="startup-next" class="w-10 h-10 border border-slate-200 rounded-full flex items-center justify-center text-stripe-navy hover:bg-slate-50 transition-colors focus:outline-none focus:ring-2 focus:ring-stripe-purple" aria-label="次にスクロール">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Horizontal Carousel Container -->
+      <div id="startup-carousel" class="flex overflow-x-auto snap-x-container no-scrollbar space-x-6 py-4">
+        
+        <!-- Startup Card 1: Supabase -->
+        <div class="snap-x-item flex-none w-[280px] bg-slate-50 rounded-2xl p-6 border border-slate-100 hover:shadow-md transition-all duration-300">
+          <div class="flex items-center gap-2 mb-4">
+            <span class="w-8 h-8 rounded-lg bg-emerald-950 flex items-center justify-center text-emerald-400 font-bold">⚡</span>
+            <span class="font-bold text-stripe-navy">Supabase</span>
+          </div>
+          <p class="text-xs text-stripe-gray leading-relaxed">
+            「オープンソースの Firebase 代替ツールとしてデータベース構築を加速。グローバル課金を Stripe で自動化。」
+          </p>
+        </div>
+
+        <!-- Startup Card 2: Runway -->
+        <div class="snap-x-item flex-none w-[280px] bg-slate-50 rounded-2xl p-6 border border-slate-100 hover:shadow-md transition-all duration-300">
+          <div class="flex items-center gap-2 mb-4">
+            <span class="w-8 h-8 rounded-lg bg-black flex items-center justify-center text-white font-extrabold italic text-sm">R</span>
+            <span class="font-bold text-stripe-navy">Runway</span>
+          </div>
+          <p class="text-xs text-stripe-gray leading-relaxed">
+            「次世代の AI を活用したクリエイティブなビデオ生成ツール。シームレスな海外サブスク課金を実現。」
+          </p>
+        </div>
+
+        <!-- Startup Card 3: Lovable -->
+        <div class="snap-x-item flex-none w-[280px] bg-slate-50 rounded-2xl p-6 border border-slate-100 hover:shadow-md transition-all duration-300">
+          <div class="flex items-center gap-2 mb-4">
+            <span class="w-8 h-8 rounded-lg bg-rose-100 flex items-center justify-center text-rose-500 font-bold">♥</span>
+            <span class="font-bold text-stripe-navy">Lovable</span>
+          </div>
+          <p class="text-xs text-stripe-gray leading-relaxed">
+            「自然言語からプロダクトを自動生成する AI エンジニア。多国籍な利用者に向け Stripe で安全決済。」
+          </p>
+        </div>
+
+        <!-- Startup Card 4: Linear -->
+        <div class="snap-x-item flex-none w-[280px] bg-slate-50 rounded-2xl p-6 border border-slate-100 hover:shadow-md transition-all duration-300">
+          <div class="flex items-center gap-2 mb-4">
+            <span class="w-8 h-8 rounded-lg bg-slate-900 flex items-center justify-center text-indigo-400 font-bold">L</span>
+            <span class="font-bold text-stripe-navy">Linear</span>
+          </div>
+          <p class="text-xs text-stripe-gray leading-relaxed">
+            「洗練された UI でチームの開発効率を極限まで高める問題管理ツール。B2B 請求書払いを Stripe で一元化。」
+          </p>
+        </div>
+
+        <!-- Startup Card 5: ElevenLabs -->
+        <div class="snap-x-item flex-none w-[280px] bg-slate-50 rounded-2xl p-6 border border-slate-100 hover:shadow-md transition-all duration-300">
+          <div class="flex items-center gap-2 mb-4">
+            <span class="w-8 h-8 rounded-lg bg-amber-100 flex items-center justify-center text-amber-700 font-bold">11</span>
+            <span class="font-bold text-stripe-navy">ElevenLabs</span>
+          </div>
+          <p class="text-xs text-stripe-gray leading-relaxed">
+            「驚くほどリアルな音声を生成する AI 音声プラットフォーム。数百万人の開発者支払いを Stripe で安全処理。」
+          </p>
+        </div>
+
+        <!-- Startup Card 6: みんなのマーケット -->
+        <div class="snap-x-item flex-none w-[280px] bg-slate-50 rounded-2xl p-6 border border-slate-100 hover:shadow-md transition-all duration-300">
+          <div class="flex items-center gap-2 mb-4">
+            <span class="w-8 h-8 rounded-lg bg-sky-100 flex items-center justify-center text-sky-600 font-bold">み</span>
+            <span class="font-bold text-stripe-navy">みんなのマーケット</span>
+          </div>
+          <p class="text-xs text-stripe-gray leading-relaxed">
+            「『くらしのマーケット』を支える、日本最大級のサービス EC プラットフォーム。決済インフラとして導入。」
+          </p>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 7. TECHNOLOGY RELIABILITY SECTION ================= -->
+  <section id="technology" class="relative py-24 bg-stripe-navy text-white overflow-hidden" aria-labelledby="tech-title">
+    
+    <!-- Parallax slant backdrop matching Stripe styling -->
+    <div class="absolute inset-x-0 top-0 h-24 bg-white pointer-events-none transform origin-top-left -skew-y-[4deg] md:-skew-y-[6deg]"></div>
+    
+    <div class="relative z-10 max-w-7xl mx-auto px-6 w-full grid grid-cols-1 lg:grid-cols-12 gap-12 items-center mt-8">
+      
+      <!-- Tech Info & KPIs (Left Column) -->
+      <div class="lg:col-span-6 space-y-8">
+        <div class="inline-flex items-center gap-2 px-3 py-1 bg-white/10 rounded-full text-xs font-semibold text-stripe-cyan tracking-wider uppercase">
+          開発者第一主義
+        </div>
+        <h2 id="tech-title" class="text-3xl md:text-5xl font-semibold tracking-tight text-white leading-tight">
+          あらゆる技術スタックに、信頼と拡張性を。
+        </h2>
+        <p class="text-slate-300 text-lg">
+          Stripe のクリーンな設計と堅牢な API は、高度なトランザクションを処理するために設計されています。数行のコードで実装を開始し、大規模なビジネスへスケール可能です。
+        </p>
+
+        <!-- 3 KPIs -->
+        <div class="grid grid-cols-3 gap-6 pt-6 border-t border-slate-800">
+          <div>
+            <div class="text-2xl md:text-3xl font-bold font-mono text-stripe-cyan">5億+</div>
+            <div class="text-[10px] text-slate-400 mt-1 uppercase tracking-wider font-semibold">APIリクエスト / 日</div>
+          </div>
+          <div>
+            <div class="text-2xl md:text-3xl font-bold font-mono text-stripe-cyan">1万+</div>
+            <div class="text-[10px] text-slate-400 mt-1 uppercase tracking-wider font-semibold">APIリクエスト / 秒</div>
+          </div>
+          <div>
+            <div class="text-2xl md:text-3xl font-bold font-mono text-stripe-cyan">15万+</div>
+            <div class="text-[10px] text-slate-400 mt-1 uppercase tracking-wider font-semibold">取引 / 分</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Code Snippet Mock Editor (Right Column) -->
+      <div class="lg:col-span-6 relative z-10 w-full">
+        <div class="w-full bg-slate-950 rounded-2xl border border-slate-800 overflow-hidden shadow-2xl">
+          <!-- Window Header bar -->
+          <div class="bg-slate-900 px-4 py-3 flex items-center justify-between border-b border-slate-800">
+            <!-- Mock Controls -->
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-rose-500/80"></span>
+              <span class="w-3 h-3 rounded-full bg-amber-500/80"></span>
+              <span class="w-3 h-3 rounded-full bg-emerald-500/80"></span>
+            </div>
+            <div class="text-xs text-slate-400 font-mono">Stripe API Integration</div>
+            <!-- Copy button -->
+            <button onclick="copySnippet()" id="btn-copy" class="text-xs text-slate-400 hover:text-white flex items-center gap-1 focus:outline-none focus:underline" aria-label="コードをクリップボードにコピー">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
+              <span>コピー</span>
+            </button>
+          </div>
+
+          <!-- Code Language Tabs -->
+          <div class="bg-slate-900/50 px-4 flex border-b border-slate-800 overflow-x-auto no-scrollbar">
+            <button onclick="switchLang('curl')" class="tab-btn py-2.5 px-3 border-b-2 border-stripe-purple text-white text-xs font-semibold focus:outline-none transition-all" data-lang="curl">curl</button>
+            <button onclick="switchLang('python')" class="tab-btn py-2.5 px-3 border-b-2 border-transparent text-slate-400 hover:text-white text-xs font-semibold focus:outline-none transition-all" data-lang="python">Python</button>
+            <button onclick="switchLang('node')" class="tab-btn py-2.5 px-3 border-b-2 border-transparent text-slate-400 hover:text-white text-xs font-semibold focus:outline-none transition-all" data-lang="node">Node.js</button>
+            <button onclick="switchLang('go')" class="tab-btn py-2.5 px-3 border-b-2 border-transparent text-slate-400 hover:text-white text-xs font-semibold focus:outline-none transition-all" data-lang="go">Go</button>
+            <button onclick="switchLang('ruby')" class="tab-btn py-2.5 px-3 border-b-2 border-transparent text-slate-400 hover:text-white text-xs font-semibold focus:outline-none transition-all" data-lang="ruby">Ruby</button>
+          </div>
+
+          <!-- Code Snippets Box -->
+          <div class="p-6 font-mono text-xs overflow-x-auto leading-relaxed max-h-[300px] text-slate-300">
+            <!-- curl code -->
+            <pre id="code-curl" class="code-block flex gap-4">
+<span class="text-slate-500 select-none text-right w-4">1
+2
+3
+4
+5</span><code><span class="code-keyword">curl</span> https://api.stripe.com/v1/payment_intents \
+  -u sk_test_51HM...: \
+  -d <span class="code-variable">amount</span>=<span class="code-number">2000</span> \
+  -d <span class="code-variable">currency</span>=<span class="code-string">"jpy"</span> \
+  -d <span class="code-variable">"payment_method_types[]"</span>=<span class="code-string">"card"</span></code></pre>
+
+            <!-- python code -->
+            <pre id="code-python" class="code-block hidden flex gap-4">
+<span class="text-slate-500 select-none text-right w-4">1
+2
+3
+4
+5
+6
+7
+8</span><code><span class="code-keyword">import</span> stripe
+stripe.api_key = <span class="code-string">"sk_test_..."</span>
+
+intent = stripe.PaymentIntent.<span class="code-method">create</span>(
+  <span class="code-variable">amount</span>=<span class="code-number">2000</span>,
+  <span class="code-variable">currency</span>=<span class="code-string">"jpy"</span>,
+  <span class="code-variable">payment_method_types</span>=[<span class="code-string">"card"</span>],
+)</code></pre>
+
+            <!-- node code -->
+            <pre id="code-node" class="code-block hidden flex gap-4">
+<span class="text-slate-500 select-none text-right w-4">1
+2
+3
+4
+5
+6
+7</span><code><span class="code-keyword">const</span> stripe = <span class="code-method">require</span>(<span class="code-string">'stripe'</span>)(<span class="code-string">'sk_test_...'</span>);
+
+<span class="code-keyword">const</span> paymentIntent = <span class="code-keyword">await</span> stripe.paymentIntents.<span class="code-method">create</span>({
+  <span class="code-variable">amount</span>: <span class="code-number">2000</span>,
+  <span class="code-variable">currency</span>: <span class="code-string">'jpy'</span>,
+  <span class="code-variable">payment_method_types</span>: [<span class="code-string">'card'</span>],
+});</code></pre>
+
+            <!-- go code -->
+            <pre id="code-go" class="code-block hidden flex gap-4">
+<span class="text-slate-500 select-none text-right w-4">1
+2
+3
+4
+5
+6
+7
+8
+9
+10</span><code><span class="code-keyword">import</span> (
+  <span class="code-string">"github.com/stripe/stripe-go/v72"</span>
+  <span class="code-string">"github.com/stripe/stripe-go/v72/paymentintent"</span>
+)
+
+stripe.Key = <span class="code-string">"sk_test_..."</span>
+params := &stripe.PaymentIntentParams{
+  <span class="code-variable">Amount</span>:   stripe.<span class="code-method">Int64</span>(<span class="code-number">2000</span>),
+  <span class="code-variable">Currency</span>: stripe.<span class="code-method">String</span>(<span class="code-method">string</span>(stripe.CurrencyJPY)),
+}
+intent, _ := paymentintent.<span class="code-method">New</span>(params)</code></pre>
+
+            <!-- ruby code -->
+            <pre id="code-ruby" class="code-block hidden flex gap-4">
+<span class="text-slate-500 select-none text-right w-4">1
+2
+3
+4
+5
+6
+7
+8</span><code><span class="code-keyword">require</span> <span class="code-string">'stripe'</span>
+Stripe.api_key = <span class="code-string">'sk_test_...'</span>
+
+Stripe::PaymentIntent.<span class="code-method">create</span>({
+  <span class="code-variable">amount</span>: <span class="code-number">2000</span>,
+  <span class="code-variable">currency</span>: <span class="code-string">'jpy'</span>,
+  <span class="code-variable">payment_method_types</span>: [<span class="code-string">'card'</span>],
+})</code></pre>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ================= 8. NEWS / INSIGHTS CAROUSEL ================= -->
+  <section id="insights" class="relative py-24 bg-white" aria-labelledby="insights-title">
+    <div class="max-w-7xl mx-auto px-6">
+      
+      <div class="flex justify-between items-end mb-12">
+        <div>
+          <h2 id="insights-title" class="text-3xl font-semibold text-stripe-navy mb-2">ニュースとインサイト</h2>
+          <p class="text-stripe-gray">フィンテック業界の最新動向、開発者向けガイド、Stripe の製品リリースに関する情報をお届けします。</p>
+        </div>
+        <!-- Arrow control buttons -->
+        <div class="flex gap-2">
+          <button id="insights-prev" class="w-10 h-10 border border-slate-200 rounded-full flex items-center justify-center text-stripe-navy hover:bg-slate-50 transition-colors focus:outline-none focus:ring-2 focus:ring-stripe-purple" aria-label="前の記事">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+          </button>
+          <button id="insights-next" class="w-10 h-10 border border-slate-200 rounded-full flex items-center justify-center text-stripe-navy hover:bg-slate-50 transition-colors focus:outline-none focus:ring-2 focus:ring-stripe-purple" aria-label="次の記事">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Horizontal scroll list of 8 items -->
+      <div id="insights-carousel" class="flex overflow-x-auto snap-x-container no-scrollbar space-x-6 py-4">
+        
+        <!-- Item 1 -->
+        <div class="snap-x-item flex-none w-[320px] bg-slate-50 border border-slate-100 rounded-2xl p-6 hover:shadow-lg transition-all duration-300 flex flex-col justify-between min-h-[300px]">
+          <div>
+            <div class="text-[10px] uppercase tracking-wider text-stripe-purple font-semibold mb-3">ニュース • 2026年6月</div>
+            <h3 class="text-lg font-bold text-stripe-navy mb-3">Stripe Tour Tokyo 2026: 日本の金融イノベーションの未来</h3>
+            <p class="text-xs text-stripe-gray leading-relaxed line-clamp-3">6月に東京で開催される最大級のフィンテックカンファレンス。決済の組込み化からAIコマースまで解説。</p>
+          </div>
+          <a href="#" class="inline-flex items-center gap-1.5 text-xs text-stripe-purple font-semibold hover:text-stripe-darkPurple group transition-all mt-4 focus:outline-none focus:underline">
+            詳しく見る
+            <svg class="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+          </a>
+        </div>
+
+        <!-- Item 2 -->
+        <div class="snap-x-item flex-none w-[320px] bg-slate-50 border border-slate-100 rounded-2xl p-6 hover:shadow-lg transition-all duration-300 flex flex-col justify-between min-h-[300px]">
+          <div>
+            <div class="text-[10px] uppercase tracking-wider text-stripe-purple font-semibold mb-3">レポート • 5分で読める</div>
+            <h3 class="text-lg font-bold text-stripe-navy mb-3">ステーブルコイン決済の急成長とビジネスへの統合戦略</h3>
+            <p class="text-xs text-stripe-gray leading-relaxed line-clamp-3">USDC をはじめとするステーブルコイン決済が急速に浸透する背景と、既存システムとの統合ベストプラクティス。</p>
+          </div>
+          <a href="#" class="inline-flex items-center gap-1.5 text-xs text-stripe-purple font-semibold hover:text-stripe-darkPurple group transition-all mt-4 focus:outline-none focus:underline">
+            詳しく見る
+            <svg class="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+          </a>
+        </div>
+
+        <!-- Item 3 -->
+        <div class="snap-x-item flex-none w-[320px] bg-slate-50 border border-slate-100 rounded-2xl p-6 hover:shadow-lg transition-all duration-300 flex flex-col justify-between min-h-[300px]">
+          <div>
+            <div class="text-[10px] uppercase tracking-wider text-stripe-purple font-semibold mb-3">レポート • 10分で読める</div>
+            <h3 class="text-lg font-bold text-stripe-navy mb-3">2026年グローバル決済動向レポート：決済手段の多様化</h3>
+            <p class="text-xs text-stripe-gray leading-relaxed line-clamp-3">世界各国の決済手段とユーザー行動の変化。購入手続き時の離脱を防ぐための必須決済プロトコルを網羅。</p>
+          </div>
+          <a href="#" class="inline-flex items-center gap-1.5 text-xs text-stripe-purple font-semibold hover:text-stripe-darkPurple group transition-all mt-4 focus:outline-none focus:underline">
+            詳しく見る
+            <svg class="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+          </a>
+        </div>
+
+        <!-- Item 4 -->
+        <div class="snap-x-item flex-none w-[320px] bg-slate-50 border border-slate-100 rounded-2xl p-6 hover:shadow-lg transition-all duration-300 flex flex-col justify-between min-h-[300px]">
+          <div>
+            <div class="text-[10px] uppercase tracking-wider text-stripe-purple font-semibold mb-3">製品ガイド • 2026年5月</div>
+            <h3 class="text-lg font-bold text-stripe-navy mb-3">AI エージェント時代の決済：組込み型金融の新しい波</h3>
+            <p class="text-xs text-stripe-gray leading-relaxed line-clamp-3">エージェンティック AI が企業の経費精算やリソース調達を自律的に行うシステムでの Stripe APIs 構築法。</p>
+          </div>
+          <a href="#" class="inline-flex items-center gap-1.5 text-xs text-stripe-purple font-semibold hover:text-stripe-darkPurple group transition-all mt-4 focus:outline-none focus:underline">
+            詳しく見る
+            <svg class="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+          </a>
+        </div>
+
+        <!-- Item 5 -->
+        <div class="snap-x-item flex-none w-[320px] bg-slate-50 border border-slate-100 rounded-2xl p-6 hover:shadow-lg transition-all duration-300 flex flex-col justify-between min-h-[300px]">
+          <div>
+            <div class="text-[10px] uppercase tracking-wider text-stripe-purple font-semibold mb-3">テクノロジー • 4分で読める</div>
+            <h3 class="text-lg font-bold text-stripe-navy mb-3">不正使用対策の最前線：Radar AI による防御メカニズム</h3>
+            <p class="text-xs text-stripe-gray leading-relaxed line-clamp-3">ディープラーニングモデルを活用し、取引データから毎秒数万件の決済データを評価して不正利用を防止する手法。</p>
+          </div>
+          <a href="#" class="inline-flex items-center gap-1.5 text-xs text-stripe-purple font-semibold hover:text-stripe-darkPurple group transition-all mt-4 focus:outline-none focus:underline">
+            詳しく見る
+            <svg class="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+          </a>
+        </div>
+
+        <!-- Item 6 -->
+        <div class="snap-x-item flex-none w-[320px] bg-slate-50 border border-slate-100 rounded-2xl p-6 hover:shadow-lg transition-all duration-300 flex flex-col justify-between min-h-[300px]">
+          <div>
+            <div class="text-[10px] uppercase tracking-wider text-stripe-purple font-semibold mb-3">ビジネス • 7分で読める</div>
+            <h3 class="text-lg font-bold text-stripe-navy mb-3">SaaS ビジネスの課金モデル：価格決定と収益化ガイド</h3>
+            <p class="text-xs text-stripe-gray leading-relaxed line-clamp-3">使用量に基づく課金 (Metered Billing) や段階的な割引モデルなど、企業の要件に沿った柔軟なサブスク体系設定。</p>
+          </div>
+          <a href="#" class="inline-flex items-center gap-1.5 text-xs text-stripe-purple font-semibold hover:text-stripe-darkPurple group transition-all mt-4 focus:outline-none focus:underline">
+            詳しく見る
+            <svg class="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+          </a>
+        </div>
+
+        <!-- Item 7 -->
+        <div class="snap-x-item flex-none w-[320px] bg-slate-50 border border-slate-100 rounded-2xl p-6 hover:shadow-lg transition-all duration-300 flex flex-col justify-between min-h-[300px]">
+          <div>
+            <div class="text-[10px] uppercase tracking-wider text-stripe-purple font-semibold mb-3">会社設立 • 10分で読める</div>
+            <h3 class="text-lg font-bold text-stripe-navy mb-3">Stripe Atlas で日本から世界へ法人を設立する方法</h3>
+            <p class="text-xs text-stripe-gray leading-relaxed line-clamp-3">米国デラウェア州でのCコーポレーション設立を日本のスタートアップが最短で実行するための完全ロードマップ。</p>
+          </div>
+          <a href="#" class="inline-flex items-center gap-1.5 text-xs text-stripe-purple font-semibold hover:text-stripe-darkPurple group transition-all mt-4 focus:outline-none focus:underline">
+            詳しく見る
+            <svg class="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+          </a>
+        </div>
+
+        <!-- Item 8 -->
+        <div class="snap-x-item flex-none w-[320px] bg-slate-50 border border-slate-100 rounded-2xl p-6 hover:shadow-lg transition-all duration-300 flex flex-col justify-between min-h-[300px]">
+          <div>
+            <div class="text-[10px] uppercase tracking-wider text-stripe-purple font-semibold mb-3">開発者 • 6分で読める</div>
+            <h3 class="text-lg font-bold text-stripe-navy mb-3">開発者のための Webhooks 設計：信頼性の高い決済システム構築</h3>
+            <p class="text-xs text-stripe-gray leading-relaxed line-clamp-3">決済完了等の非同期イベントを安全かつ確実に処理するための、再試行メカニズムと署名検証の実装方法。</p>
+          </div>
+          <a href="#" class="inline-flex items-center gap-1.5 text-xs text-stripe-purple font-semibold hover:text-stripe-darkPurple group transition-all mt-4 focus:outline-none focus:underline">
+            詳しく見る
+            <svg class="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+          </a>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 9. CTA FOOTER BLOCK ================= -->
+  <section id="cta-block" class="relative py-24 bg-[#F6F9FC] border-t border-slate-200" aria-label="Stripeを導入する">
+    <div class="max-w-7xl mx-auto px-6 grid grid-cols-1 md:grid-cols-3 gap-12">
+      
+      <!-- Column 1 -->
+      <div class="space-y-4">
+        <h3 class="text-2xl font-bold text-stripe-navy">今すぐ始める</h3>
+        <p class="text-stripe-gray text-sm leading-relaxed">
+          アカウントを数分で作成し、テスト環境ですぐに決済を開始しましょう。開発者のための柔軟な API とサンドボックス環境を用意しています。
+        </p>
+        <div class="flex gap-4 items-center pt-2">
+          <a href="#" class="bg-stripe-purple hover:bg-stripe-darkPurple text-white px-5 py-2.5 rounded-full text-xs font-semibold shadow transition-all focus:outline-none focus:ring-2 focus:ring-stripe-purple">
+            始める
+          </a>
+          <a href="#" class="text-stripe-purple hover:text-stripe-darkPurple text-xs font-semibold inline-flex items-center gap-1 focus:outline-none focus:underline">
+            営業にお問い合わせ
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+          </a>
+        </div>
+      </div>
+
+      <!-- Column 2 -->
+      <div class="space-y-4">
+        <h3 class="text-2xl font-bold text-stripe-navy">お支払い額をご確認ください</h3>
+        <p class="text-stripe-gray text-sm leading-relaxed">
+          使った分だけ支払う明確な従量課金制。初期費用や月額費用は一切ありません。大企業や急成長ビジネス向けのカスタムプランもございます。
+        </p>
+        <div class="pt-2">
+          <a href="#" class="text-stripe-purple hover:text-stripe-darkPurple text-xs font-semibold inline-flex items-center gap-1 focus:outline-none focus:underline">
+            料金体系を見る
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+          </a>
+        </div>
+      </div>
+
+      <!-- Column 3 -->
+      <div class="space-y-4">
+        <h3 class="text-2xl font-bold text-stripe-navy">構築を開始する</h3>
+        <p class="text-stripe-gray text-sm leading-relaxed">
+          Stripe の API ドキュメントを参照して、あらゆる主要プログラミング言語の SDK と公式ライブラリを使用し、迅速に決済を統合します。
+        </p>
+        <div class="pt-2">
+          <a href="#" class="text-stripe-purple hover:text-stripe-darkPurple text-xs font-semibold inline-flex items-center gap-1 focus:outline-none focus:underline">
+            開発者ドキュメントへ
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+          </a>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ================= 10. HUGE FOOTER ================= -->
+  <footer class="relative bg-white pt-24 pb-12 border-t border-slate-100" aria-label="フッターリンク">
+    <div class="max-w-7xl mx-auto px-6 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-10 text-sm">
+      
+      <!-- Col 1: Products -->
+      <div>
+        <h4 class="font-bold text-stripe-navy mb-4">プロダクト</h4>
+        <ul class="space-y-2.5 text-stripe-gray">
+          <li><a href="#" class="hover:text-stripe-purple transition-colors">オンライン決済</a></li>
+          <li><a href="#" class="hover:text-stripe-purple transition-colors">対面決済 (Terminal)</a></li>
+          <li><a href="#" class="hover:text-stripe-purple transition-colors">サブスク課金 (Billing)</a></li>
+          <li><a href="#" class="hover:text-stripe-purple transition-colors">プラットフォーム決済</a></li>
+          <li><a href="#" class="hover:text-stripe-purple transition-colors">カード発行 (Issuing)</a></li>
+          <li><a href="#" class="hover:text-stripe-purple transition-colors">AI不正防御 (Radar)</a></li>
+          <li><a href="#" class="hover:text-stripe-purple transition-colors">Stripe Tax</a></li>
+        </ul>
+      </div>
+
+      <!-- Col 2: Solutions -->
+      <div>
+        <h4 class="font-bold text-stripe-navy mb-4">ソリューション</h4>
+        <ul class="space-y-2.5 text-stripe-gray">
+          <li><a href="#" class="hover:text-stripe-purple transition-colors">スタートアップ</a></li>
+          <li><a href="#" class="hover:text-stripe-purple transition-colors">グローバル企業</a></li>
+          <li><a href="#" class="hover:text-stripe-purple transition-colors">Eコマース</a></li>
+          <li><a href="#" class="hover:text-stripe-purple transition-colors">SaaS & 定期課金</a></li>
+          <li><a href="#" class="hover:text-stripe-purple transition-colors">マーケットプレイス</a></li>
+          <li><a href="#" class="hover:text-stripe-purple transition-colors">組込み型金融</a></li>
+        </ul>
+      </div>
+
+      <!-- Col 3: Developers -->
+      <div>
+        <h4 class="font-bold text-stripe-navy mb-4">開発者</h4>
+        <ul class="space-y-2.5 text-stripe-gray">
+          <li><a href="#" class="hover:text-stripe-purple transition-colors">ドキュメント</a></li>
+          <li><a href="#" class="hover:text-stripe-purple transition-colors">APIリファレンス</a></li>
+          <li><a href="#" class="hover:text-stripe-purple transition-colors">APIステータス</a></li>
+          <li><a href="#" class="hover:text-stripe-purple transition-colors">GitHub公式ライブラリ</a></li>
+          <li><a href="#" class="hover:text-stripe-purple transition-colors">開発者Discord</a></li>
+        </ul>
+      </div>
+
+      <!-- Col 4: Integrations -->
+      <div>
+        <h4 class="font-bold text-stripe-navy mb-4">統合</h4>
+        <ul class="space-y-2.5 text-stripe-gray">
+          <li><a href="#" class="hover:text-stripe-purple transition-colors">Shopify</a></li>
+          <li><a href="#" class="hover:text-stripe-purple transition-colors">Salesforce</a></li>
+          <li><a href="#" class="hover:text-stripe-purple transition-colors">Adobe Commerce</a></li>
+          <li><a href="#" class="hover:text-stripe-purple transition-colors">WooCommerce</a></li>
+          <li><a href="#" class="hover:text-stripe-purple transition-colors">Stripe Appストア</a></li>
+        </ul>
+      </div>
+
+      <!-- Col 5: Resources -->
+      <div>
+        <h4 class="font-bold text-stripe-navy mb-4">リソース</h4>
+        <ul class="space-y-2.5 text-stripe-gray">
+          <li><a href="#" class="hover:text-stripe-purple transition-colors">公式ブログ</a></li>
+          <li><a href="#" class="hover:text-stripe-purple transition-colors">金融インフラガイド</a></li>
+          <li><a href="#" class="hover:text-stripe-purple transition-colors">サポートセンター</a></li>
+          <li><a href="#" class="hover:text-stripe-purple transition-colors">パートナーディレクトリ</a></li>
+          <li><a href="#" class="hover:text-stripe-purple transition-colors">導入事例一覧</a></li>
+          <li><a href="#" class="hover:text-stripe-purple transition-colors">イベント & セミナー</a></li>
+        </ul>
+      </div>
+
+      <!-- Col 6: Company -->
+      <div>
+        <h4 class="font-bold text-stripe-navy mb-4">会社情報</h4>
+        <ul class="space-y-2.5 text-stripe-gray">
+          <li><a href="#" class="hover:text-stripe-purple transition-colors">会社概要</a></li>
+          <li><a href="#" class="hover:text-stripe-purple transition-colors">採用情報 (Careers)</a></li>
+          <li><a href="#" class="hover:text-stripe-purple transition-colors">ニュースルーム</a></li>
+          <li><a href="#" class="hover:text-stripe-purple transition-colors">ブランドガイドライン</a></li>
+          <li><a href="#" class="hover:text-stripe-purple transition-colors">お支払いの安全性</a></li>
+          <li><a href="#" class="hover:text-stripe-purple transition-colors">特定商取引法に基づく表記</a></li>
+        </ul>
+      </div>
+
+    </div>
+
+    <!-- Bottom footer details -->
+    <div class="max-w-7xl mx-auto px-6 mt-16 pt-8 border-t border-slate-100 flex flex-col md:flex-row justify-between items-center gap-6 text-xs text-stripe-gray">
+      <!-- Language / Country selector -->
+      <div class="flex items-center gap-2">
+        <!-- Globe SVG -->
+        <svg class="w-4 h-4 text-stripe-gray" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"/></svg>
+        <button class="font-semibold hover:text-stripe-purple flex items-center gap-0.5 focus:outline-none focus:underline" aria-label="言語選択: 日本(日本語)">
+          日本 (日本語)
+        </button>
+      </div>
+
+      <!-- Copyright -->
+      <div>
+        <span>© 2026 Stripe, LLC.</span>
+      </div>
+
+      <!-- Bottom legal links -->
+      <div class="flex flex-wrap gap-4 justify-center md:justify-end">
+        <a href="#" class="hover:text-stripe-purple transition-colors">プライバシーポリシー</a>
+        <a href="#" class="hover:text-stripe-purple transition-colors">利用規約</a>
+        <a href="#" class="hover:text-stripe-purple transition-colors">クッキーの設定</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Stats burst animation (Stripe global stats section) -->
+  <script src="vendor/stats-burst.js"></script>
+
+  <!-- ================= JAVASCRIPT ================= -->
+  <script>
+    // ---------------- 1. Hero Canvas Fluid Animation ----------------
+    (function initHeroCanvas() {
+      const canvas = document.getElementById('hero-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+
+      let width = canvas.width = window.innerWidth;
+      let height = canvas.height = window.innerHeight;
+
+      window.addEventListener('resize', () => {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+      });
+
+      class Blob {
+        constructor(color, x, y, radius, speedX, speedY) {
+          this.color = color;
+          this.x = x;
+          this.y = y;
+          this.radius = radius;
+          this.speedX = speedX;
+          this.speedY = speedY;
+          this.angle = Math.random() * Math.PI * 2;
+        }
+
+        update() {
+          this.angle += 0.003;
+          this.x += Math.sin(this.angle) * this.speedX;
+          this.y += Math.cos(this.angle) * this.speedY;
+          if (this.x < -this.radius) this.x = width + this.radius;
+          if (this.x > width + this.radius) this.x = -this.radius;
+          if (this.y < -this.radius) this.y = height + this.radius;
+          if (this.y > height + this.radius) this.y = -this.radius;
+        }
+
+        draw(ctx) {
+          const grad = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, this.radius);
+          grad.addColorStop(0, this.color);
+          grad.addColorStop(1, 'rgba(246,249,252,0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      const blobs = [
+        new Blob('rgba(167, 240, 186, 0.65)', width * 0.15, height * 0.25, 450, 0.7, 0.5),
+        new Blob('rgba(0, 212, 255, 0.65)', width * 0.8, height * 0.2, 500, -0.6, 0.8),
+        new Blob('rgba(99, 91, 255, 0.7)', width * 0.45, height * 0.55, 550, 0.8, -0.7),
+        new Blob('rgba(255, 128, 181, 0.55)', width * 0.3, height * 0.75, 480, -0.5, 0.6)
+      ];
+
+      function animate() {
+        ctx.fillStyle = '#F6F9FC';
+        ctx.fillRect(0, 0, width, height);
+
+        const baseGrad = ctx.createLinearGradient(0, 0, width, height);
+        baseGrad.addColorStop(0, '#A7F0BA');
+        baseGrad.addColorStop(0.35, '#00D4FF');
+        baseGrad.addColorStop(0.7, '#635BFF');
+        baseGrad.addColorStop(1, '#FF80B5');
+        ctx.fillStyle = baseGrad;
+        ctx.fillRect(0, 0, width, height);
+
+        ctx.globalCompositeOperation = 'screen';
+        blobs.forEach((blob) => {
+          blob.update();
+          blob.draw(ctx);
+        });
+        ctx.globalCompositeOperation = 'source-over';
+        requestAnimationFrame(animate);
+      }
+
+      animate();
+    })();
+
+
+    // ---------------- 2. Sticky Nav & Glassmorphism ----------------
+    const header = document.getElementById('main-header');
+    const headerLogo = document.getElementById('header-logo');
+    const headerLinks = document.getElementById('header-links');
+    const headerSignin = document.getElementById('header-signin');
+    const mobileToggle = document.getElementById('mobile-toggle');
+
+    window.addEventListener('scroll', () => {
+      if (window.scrollY > 40) {
+        header.classList.add('bg-white/90', 'backdrop-blur-md', 'shadow-md', 'py-3');
+        header.classList.remove('py-4');
+        // Logo and links to navy text
+        headerLogo.classList.remove('text-white');
+        headerLogo.classList.add('text-stripe-navy');
+        headerLinks.classList.remove('text-white');
+        headerLinks.classList.add('text-stripe-navy');
+        headerSignin.classList.remove('text-white');
+        headerSignin.classList.add('text-stripe-navy');
+        mobileToggle.classList.remove('text-white');
+        mobileToggle.classList.add('text-stripe-navy');
+      } else {
+        header.classList.remove('bg-white/90', 'backdrop-blur-md', 'shadow-md', 'py-3');
+        header.classList.add('py-4');
+        // Return to transparent/white text
+        headerLogo.classList.remove('text-stripe-navy');
+        headerLogo.classList.add('text-white');
+        headerLinks.classList.remove('text-stripe-navy');
+        headerLinks.classList.add('text-white');
+        headerSignin.classList.remove('text-stripe-navy');
+        headerSignin.classList.add('text-white');
+        mobileToggle.classList.remove('text-stripe-navy');
+        mobileToggle.classList.add('text-white');
+      }
+    });
+
+
+    // ---------------- 3. Mega Menu Navigation Dropdown ----------------
+    const navItems = document.querySelectorAll('.nav-item[data-menu]');
+    const dropdownCard = document.getElementById('dropdown-card');
+    const dropdownWrapper = document.getElementById('dropdown-wrapper');
+    const dropdownArrow = document.getElementById('dropdown-arrow');
+    const container = document.getElementById('nav-container');
+
+    const panes = {
+      services: { el: document.getElementById('pane-services'), width: 680, height: 280 },
+      solutions: { el: document.getElementById('pane-solutions'), width: 560, height: 220 },
+      developers: { el: document.getElementById('pane-developers'), width: 560, height: 240 },
+      resources: { el: document.getElementById('pane-resources'), width: 460, height: 220 }
+    };
+
+    let activeMenu = null;
+    let leaveTimeout = null;
+
+    function showDropdown(menuName, navItem) {
+      clearTimeout(leaveTimeout);
+
+      if (activeMenu && activeMenu !== menuName) {
+        panes[activeMenu].el.classList.add('opacity-0', 'translate-x-4', 'pointer-events-none');
+        panes[activeMenu].el.classList.remove('opacity-100', 'translate-x-0');
+      }
+
+      activeMenu = menuName;
+      const pane = panes[menuName];
+
+      pane.el.classList.remove('opacity-0', 'translate-x-4', 'pointer-events-none');
+      pane.el.classList.add('opacity-100', 'translate-x-0', 'pointer-events-auto');
+
+      const navItemRect = navItem.getBoundingClientRect();
+      const containerRect = container.getBoundingClientRect();
+      const leftOffset = (navItemRect.left + navItemRect.width / 2) - containerRect.left;
+
+      dropdownCard.style.width = `${pane.width}px`;
+      dropdownCard.style.height = `${pane.height}px`;
+      dropdownCard.style.left = `${leftOffset}px`;
+      dropdownCard.style.transform = 'translate(-50%, 0) scale(1)';
+      dropdownCard.style.opacity = '1';
+      dropdownCard.style.pointerEvents = 'auto';
+
+      dropdownArrow.style.left = '50%';
+    }
+
+    function hideDropdown() {
+      leaveTimeout = setTimeout(() => {
+        if (activeMenu) {
+          panes[activeMenu].el.classList.add('opacity-0', 'translate-x-4', 'pointer-events-none');
+          panes[activeMenu].el.classList.remove('opacity-100', 'translate-x-0');
+        }
+        dropdownCard.style.transform = 'translate(-50%, 0) scale(0.95)';
+        dropdownCard.style.opacity = '0';
+        dropdownCard.style.pointerEvents = 'none';
+        activeMenu = null;
+      }, 150);
+    }
+
+    navItems.forEach(item => {
+      const menuName = item.getAttribute('data-menu');
+      item.addEventListener('mouseenter', () => showDropdown(menuName, item));
+      item.addEventListener('mouseleave', hideDropdown);
+    });
+
+    dropdownCard.addEventListener('mouseenter', () => clearTimeout(leaveTimeout));
+    dropdownCard.addEventListener('mouseleave', hideDropdown);
+
+
+    // ---------------- 4. Mobile Menu Toggle ----------------
+    const mobileMenu = document.getElementById('mobile-menu');
+    const hamburgerIcon = document.getElementById('hamburger-icon');
+
+    mobileToggle.addEventListener('click', () => {
+      const isExpanded = mobileToggle.getAttribute('aria-expanded') === 'true';
+      mobileToggle.setAttribute('aria-expanded', !isExpanded);
+      mobileMenu.classList.toggle('hidden');
+      document.body.classList.toggle('overflow-hidden');
+
+      if (!isExpanded) {
+        hamburgerIcon.innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>`;
+        mobileToggle.classList.add('text-white');
+        mobileToggle.classList.remove('text-stripe-navy');
+      } else {
+        hamburgerIcon.innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>`;
+        if (window.scrollY > 40) {
+          mobileToggle.classList.add('text-stripe-navy');
+          mobileToggle.classList.remove('text-white');
+        }
+      }
+    });
+
+
+    // ---------------- 5. Real-time Live GDP Counter ----------------
+    (function initGDPCounter() {
+      const counterEl = document.getElementById('gdp-counter');
+      if (!counterEl) return;
+      
+      let baseVal = 1.932415;
+      
+      // Simulate live tick fluctuation
+      setInterval(() => {
+        const delta = (Math.random() - 0.5) * 0.00002;
+        baseVal += delta;
+        counterEl.textContent = baseVal.toFixed(4) + '%';
+      }, 1800);
+
+      // Initial fast count up on load
+      let startVal = 0.0000;
+      const targetVal = 1.9324;
+      const duration = 1200; // ms
+      const startTime = performance.now();
+
+      function updateCounter(currentTime) {
+        const elapsed = currentTime - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const easeVal = progress * targetVal;
+        counterEl.textContent = easeVal.toFixed(4) + '%';
+
+        if (progress < 1) {
+          requestAnimationFrame(updateCounter);
+        } else {
+          counterEl.textContent = baseVal.toFixed(4) + '%';
+        }
+      }
+      requestAnimationFrame(updateCounter);
+    })();
+
+
+    // ---------------- 6. Bento Grid Interactive Simulators ----------------
+    
+    // Bento Form Simulation
+    function simulatePayment() {
+      const form = document.getElementById('bento-payment-form');
+      const payBtn = document.getElementById('sim-pay-btn');
+      const successMsg = document.getElementById('sim-success');
+
+      payBtn.disabled = true;
+      payBtn.textContent = '決済処理中...';
+
+      setTimeout(() => {
+        form.classList.add('hidden');
+        successMsg.classList.remove('hidden');
+
+        // Reset after 3.5 seconds
+        setTimeout(() => {
+          successMsg.classList.add('hidden');
+          form.classList.remove('hidden');
+          payBtn.disabled = false;
+          payBtn.textContent = '¥5,000 を支払う';
+          form.reset();
+        }, 3500);
+      }, 1500);
+    }
+
+    // Bento Billing Plan Simulation
+    const billingMRR = document.getElementById('billing-mrr');
+    const btnStd = document.getElementById('billing-btn-std');
+    const btnPro = document.getElementById('billing-btn-pro');
+    
+    function updateBillingPlan(plan, cost) {
+      if (plan === 'standard') {
+        btnStd.classList.add('bg-indigo-50', 'text-stripe-purple', 'border-stripe-purple');
+        btnStd.classList.remove('bg-white');
+        btnPro.classList.remove('bg-indigo-50', 'text-stripe-purple', 'border-stripe-purple');
+        btnPro.classList.add('bg-white');
+        billingMRR.textContent = '¥4,900,000';
+      } else {
+        btnPro.classList.add('bg-indigo-50', 'text-stripe-purple', 'border-stripe-purple');
+        btnPro.classList.remove('bg-white');
+        btnStd.classList.remove('bg-indigo-50', 'text-stripe-purple', 'border-stripe-purple');
+        btnStd.classList.add('bg-white');
+        billingMRR.textContent = '¥14,900,000';
+      }
+    }
+    // Initialize standard plan highlight
+    updateBillingPlan('standard', 4900);
+
+    // Bento Card Freeze Simulation
+    let cardFrozen = false;
+    function toggleCardFreeze() {
+      const overlay = document.getElementById('card-frozen-overlay');
+      const btn = document.getElementById('freeze-btn');
+      const card = document.getElementById('issuing-card-visual');
+      
+      cardFrozen = !cardFrozen;
+      
+      if (cardFrozen) {
+        overlay.classList.remove('opacity-0', 'pointer-events-none');
+        overlay.classList.add('opacity-100');
+        btn.textContent = 'カードを有効化する';
+        btn.classList.add('text-emerald-500');
+        btn.classList.remove('text-stripe-purple');
+      } else {
+        overlay.classList.remove('opacity-100');
+        overlay.classList.add('opacity-0', 'pointer-events-none');
+        btn.textContent = 'カードを一時停止する';
+        btn.classList.remove('text-emerald-500');
+        btn.classList.add('text-stripe-purple');
+      }
+    }
+
+    // Bento Payout Processing Simulator
+    function triggerDemoPayout(btn) {
+      if (btn.disabled) return;
+      btn.disabled = true;
+      btn.textContent = '処理中...';
+      btn.classList.remove('bg-stripe-purple', 'hover:bg-stripe-darkPurple');
+      btn.classList.add('bg-slate-400');
+      
+      setTimeout(() => {
+        btn.textContent = '送金完了 ✓';
+        btn.classList.remove('bg-slate-400');
+        btn.classList.add('bg-emerald-600');
+        
+        setTimeout(() => {
+          btn.textContent = '出金処理';
+          btn.classList.remove('bg-emerald-600');
+          btn.classList.add('bg-stripe-purple', 'hover:bg-stripe-darkPurple');
+          btn.disabled = false;
+        }, 2500);
+      }, 1200);
+    }
+
+    // Agent Terminal Command flasher simulation
+    (function initAgentTerminal() {
+      const output = document.getElementById('agent-terminal-output');
+      const commands = [
+        "Initializing transaction... succeeded",
+        "Validating autonomous payment auth... OK",
+        "Executing gasless payment swap... confirmed (Solana)",
+        "Stripe.PaymentIntent.create() -> succeeded",
+        "Checking balance... $14,923.40 (USD)"
+      ];
+      let i = 0;
+      setInterval(() => {
+        i = (i + 1) % commands.length;
+        output.textContent = commands[i];
+      }, 3000);
+    })();
+
+
+    // ---------------- 7. Global Stats Count-Up on Scroll ----------------
+    (function initKPICountup() {
+      const kpis = document.querySelectorAll('#global-stats .kpi-item');
+      
+      const countUp = (element) => {
+        const valueEl = element.querySelector('[data-target]');
+        const targetVal = parseFloat(valueEl.getAttribute('data-target'));
+        const suffix = valueEl.getAttribute('data-suffix') || '';
+        const prefix = valueEl.getAttribute('data-prefix') || '';
+        
+        let start = 0;
+        const duration = 2000;
+        const stepTime = 16; 
+        const steps = duration / stepTime;
+        const increment = targetVal / steps;
+        
+        const timer = setInterval(() => {
+          start += increment;
+          if (start >= targetVal) {
+            clearInterval(timer);
+            // Handle decimal precision
+            const finalVal = targetVal % 1 === 0 ? targetVal.toString() : targetVal.toFixed(3);
+            valueEl.textContent = prefix + finalVal + suffix;
+          } else {
+            const currentVal = targetVal % 1 === 0 ? Math.floor(start).toString() : start.toFixed(3);
+            valueEl.textContent = prefix + currentVal + suffix;
+          }
+        }, stepTime);
+      };
+
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.remove('opacity-0', 'translate-y-4');
+            entry.target.classList.add('opacity-100', 'translate-y-0');
+            countUp(entry.target);
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.1 });
+
+      kpis.forEach(kpi => observer.observe(kpi));
+    })();
+
+
+    // ---------------- 8. Customer Accordion & Showcase Sync ----------------
+    const accordionContents = document.querySelectorAll('.accordion-content');
+    const accordionIcons = document.querySelectorAll('.accordion-icon');
+    const accordionButtons = document.querySelectorAll('.accordion-item button');
+    const showcases = document.querySelectorAll('.showcase-panel');
+
+    function toggleAccordion(index) {
+      accordionContents.forEach((content, i) => {
+        const icon = accordionIcons[i];
+        const btn = accordionButtons[i];
+        const showcase = showcases[i];
+
+        if (i === index) {
+          // Open target
+          content.style.maxHeight = '400px'; 
+          icon.classList.add('rotate-180');
+          btn.setAttribute('aria-expanded', 'true');
+          showcase.classList.remove('opacity-0');
+          showcase.classList.add('opacity-100');
+        } else {
+          // Close others
+          content.style.maxHeight = '0px';
+          icon.classList.remove('rotate-180');
+          btn.setAttribute('aria-expanded', 'false');
+          showcase.classList.remove('opacity-100');
+          showcase.classList.add('opacity-0');
+        }
+      });
+    }
+    // Set initial Heights dynamically
+    toggleAccordion(0);
+
+
+    // ---------------- 9. Startup Carousel Horizontal Scroll ----------------
+    const startupCarousel = document.getElementById('startup-carousel');
+    const startPrev = document.getElementById('startup-prev');
+    const startNext = document.getElementById('startup-next');
+
+    startPrev.addEventListener('click', () => {
+      startupCarousel.scrollBy({ left: -280, behavior: 'smooth' });
+    });
+    startNext.addEventListener('click', () => {
+      startupCarousel.scrollBy({ left: 280, behavior: 'smooth' });
+    });
+
+
+    // ---------------- 10. API Code Editor Switcher & Copy ----------------
+    const codeBlocks = document.querySelectorAll('.code-block');
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    let activeLang = 'curl';
+
+    function switchLang(lang) {
+      activeLang = lang;
+      
+      tabBtns.forEach(btn => {
+        if (btn.getAttribute('data-lang') === lang) {
+          btn.classList.add('border-stripe-purple', 'text-white');
+          btn.classList.remove('border-transparent', 'text-slate-400');
+        } else {
+          btn.classList.remove('border-stripe-purple', 'text-white');
+          btn.classList.add('border-transparent', 'text-slate-400');
+        }
+      });
+
+      codeBlocks.forEach(block => {
+        if (block.id === `code-${lang}`) {
+          block.classList.remove('hidden');
+        } else {
+          block.classList.add('hidden');
+        }
+      });
+    }
+
+    function copySnippet() {
+      const activeBlock = document.getElementById(`code-${activeLang}`);
+      const textToCopy = activeBlock.querySelector('code').textContent;
+
+      navigator.clipboard.writeText(textToCopy).then(() => {
+        const copyBtn = document.getElementById('btn-copy');
+        const originalHtml = copyBtn.innerHTML;
+
+        copyBtn.innerHTML = `
+          <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+          <span class="text-emerald-400">コピー完了!</span>
+        `;
+
+        setTimeout(() => {
+          copyBtn.innerHTML = originalHtml;
+        }, 2000);
+      });
+    }
+
+
+    // ---------------- 11. Insights Carousel Scroll ----------------
+    const insightsCarousel = document.getElementById('insights-carousel');
+    const insightsPrev = document.getElementById('insights-prev');
+    const insightsNext = document.getElementById('insights-next');
+
+    insightsPrev.addEventListener('click', () => {
+      insightsCarousel.scrollBy({ left: -320, behavior: 'smooth' });
+    });
+    insightsNext.addEventListener('click', () => {
+      insightsCarousel.scrollBy({ left: 320, behavior: 'smooth' });
+    });
+
+  </script>
+</body>
+</html>
